@@ -1,0 +1,24 @@
+[Random]
+- Grep
+- Thompson
+- DFA/NFA
+- Translations
+- Sigma 
+- AST
+
+[Types]
+- Empty
+- Epsilon
+- Symbol
+- Plus
+- Append
+- Star
+
+[Code wise]
+- Epsilon as empty states {0}, {0}?
+- Empty? why would we use it
+- Plus vs Append? 
+- Plus 2 automatons together
+- Append? we bind 2 automatons, 1-end -> epsilon trans -> 2nd start
+- How to add epsilon to nfa?
+- Star? empty() n stuff

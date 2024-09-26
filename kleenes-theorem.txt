@@ -1,0 +1,56 @@
+[intro]
+- A language is said to be regular if it can be represented by using Finite Automata or if a Regular Expression can be generated for it. 
+- This definition leads us to the general definition that; 
+    For every Regular Expression corresponding to the language, 
+    a Finite Automata can be generated.
+- This brings about the need for a systematic approach towards Finite 
+    Automata generation, which Kleene has put forward in Kleene’s Theorem. 
+
+[Kleene's theorem observations]
+
+Union
+- Let S accept L = {a} and T accept L = {b}, then R can be represented 
+    as a combination of S and T using the provided operations:
+    - Union Operation: 'R = S + T'
+- n the case of union operation, we can have a new start state, from which, 
+  the null transition proceeds to the starting state of both the Finite State Machine
+- The final states of both the Finite Automata are converted to intermediate states. 
+    The final state is unified into one which can be traversed by null transitions.
+
+Concatination
+- R = S.T 
+- In the case of a concatenation operation we can have the same starting state as that of S, 
+    the only change occurs in the end state of S, which is converted to an intermediate 
+    state followed by a Null Transition.
+- The Null transition is followed by the starting state of T, and the 
+    final state of T is used as the end state of R.
+
+Exponential Operation
+- R = S*
+- A new starting state is added, and S has been put as an 
+    intermediate state so that the self-looping condition could be incorporated.
+- Starting and Ending states have been defined separately so that the self-looping condition is not disturbed.
+
+- We see that using Kleene’s Theorem – Gives a systematic approach towards the generation of Finite Automata for the provided Regular Expression.
+
+[FAQ]
+- Does Kleene Theoram only restricted to Turing Machine?
+> Kleene Theoram is primarily for Turing Machines only, but some 
+    similar self reference concepts can be formed in other machine models also.
+
+- Is it possible to implement Kleene Theoram practically?
+> Kleene Theoram is basically a theoretical concept that does not have any direct practical applications. 
+    Computer Scientists understand the boundations, limitations with respect to this algorithm.
+
+- Is there any relation between Kleene Theoram and Halting Algorithm?
+> Kleene Theoram and Halting Problem are closely related to each other as these both 
+    concepts involve self-reference and highlight the algorithmic solution limitation.
+
+[ANOTHER SRC - PART 2]
+- 
+
+[Question]
+- No apps?
+- What role did it play
+
+

@@ -1,0 +1,65 @@
+1. DFA -> NFA
+2. NFA -> DFA
+3. REGEX -> AST -> BUILD
+
+3.0
+
+Regex operators: 
+- *, + (union), symbol[c]
+
+Additional operators:
+- +(for 1 or more), ?(0 or 1), .(dot-any)
+! + is 0 or more in our case of python impl
+
+More advanced operators:
+- [group], [^ngroup], {range-range}, {times}
+
+Out of nfa:
+- Backrefs, Lookahead/behind, Recursion, {n, m}, 
+
+Standart names:
+- ab -> concatination
+- a|b -> union (alternation)
+- a* -> kleene star
+- a? -> optional
+- [abc] -> char classes
+- ^, $ -> anchors
+
+3.1
+
+Questions
+1. Append, union, merging issues? 
+2. Run func of Regex? in profs impl python
+3. Building ast-s?
+4. Polish notation?
+
+1.
+
+e1 = Append(
+    Plus(Symbol("a"), Epsilon()),
+    Append(Star(Append(Symbol("a"), Symbol("b"))), Plus(Symbol("a"), Epsilon()))      
+)
+
+--->
+
+(b+epsilon)(ab)*(a+epsilon)
+
+--->
+
+{
+    a?,
+    {
+        ab*,
+        a?
+    }
+}
+
+--->
+
+3.2
+
+ASTs and Polish notations
+1. AST good
+2. Polish notations -> 
+
+

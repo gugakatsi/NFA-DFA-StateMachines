@@ -1,0 +1,45 @@
+[General]
+- Recursive
+- Left -> Right
+- ('SYMBOL', 'a') or ('UNION', '|') ... are tokens
+- self.parse_union() because the top-level rule in regex is the union operator (|)
+- "atom" = a single unit like a symbol, parenthesis, or dot
+    -> If additional atoms are found, they are combined into a
+         ConcatNode, forming a chain of concatenations.
+
+[Parsing atom]
+- An atom is a single unit, like a symbol (e.g., a), a dot (.),
+     or a parenthesized expression ((a|b)).
+- After parsing the atom, the parser looks for unary operators like 
+    * (Kleene star) or ? (optional).
+- If * is found, it wraps the atom in a StarNode.
+- If ? is found, it wraps the atom in a QuestionNode.
+- This allows the parser to handle expressions like a* or b?
+
+[Parsing a Factor (Basic Element)]
+- If the current token is a left parenthesis ((), it recursively parses 
+    the inner expression (which can be any valid regex) until a right parenthesis ()) is encountered.
+
+[Matching Tokens]
+- If it matches, the parser advances to the next token.
+`
+  self.pos += 1
+  return True
+`
+- This function is called frequently to check for specific 
+    tokens like SYMBOL, UNION, STAR, etc.
+
+[Overview]
+1. მე როგორ გავაკეთებდი და რატომ
+2. ზოგადად კარგი პარსერი როგორია? ეს ჯპტ უფრო კუსტარულიშს გავდა
+
+1. უფრო წრფივი მაგრამ ნაკლებად მეხსიერებასთან მეგობრული ->
+    სთაქები/მაშინები: SS, StarS, GroupS, AlterS ->
+    პირდაპირ ივლიდა კურსორსი და გზაში სთაქი გვექნობდა ამ მაშინების ->
+    ჩავდებდით/ამოვიღებდით ->
+    ჯამში უფრო მყარი, მარტივად გასატესტი და სამოგზაურო (დებაგს ვეძახი ასე) იქნებოდა
+2. მერე ვნახავთ -> 
+    - https://deniskyashif.com/2020/08/17/parsing-regex-with-recursive-descent/
+    - ...
+
+

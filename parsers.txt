@@ -1,0 +1,37 @@
+[General]
+- "Process of recognizing shape of input string"
+- Linguistics -> recognition
+
+- compiler => input => output 
+- input: string -> parse input: str 
+    -> analysis: Lexical (creating tokens), syntactical analysis(understand sentence)
+    -> semantical analysis
+
+[Toy Example #1]
+
+Grammar for "Furry dice" language:
+<sentence> ::= <subj> <verb> <obj>
+<subj> ::= <art> <noun> | the robot
+<art> ::= the | a
+<noun> ::= dog | cat | man | woman | robot
+<verb> ::= bit | kicked | stroked
+<obj> ::= <art> <noun> | two furry dice
+
+"The robot stroked two furry dice"
+
+Approaches:
+- Top down parse, bottom-up approach
+- Haskell favors top-down
+
+Top-down:
+- "The robot stroked two furry dice"
+- <subj> <verb> <obj> 
+> the robot -> pop from stack <subj>
+> stroked -> pop from stack <verb>
+> the furry dice -> pop <obj>
+
+- <art> <noun> <verb> <obj>
+- yes
+
+Calculator:
+- 8 * 4 * 2

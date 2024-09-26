@@ -1,0 +1,18 @@
+[Random notes]
+- Patterns in text
+- Kleene's theorem
+- Communication protocols
+
+[What are they]
+- Parallel states
+- Final states
+
+[NFA -> DFA]
+- Not very convinient
+- Basically genearting sets of states?
+- "Tracks configs of coins"
+- "Powerautomaton" -> power seet
+- DFAs are easy to run
+
+[Questions]
+- How epsilon transitions works?
