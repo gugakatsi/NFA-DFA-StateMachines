@@ -128,6 +128,6 @@ def parse_regex_to_ast(regex):
     ast = parser.parse()
     return ast
 
-regex = "a*(ba|cd)"
+regex = "a*(a|c)"
 ast = parse_regex_to_ast(regex)
 print("AST", ast)
