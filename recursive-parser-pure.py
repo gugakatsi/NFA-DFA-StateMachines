@@ -127,6 +127,6 @@ def parse_regex_to_ast(regex):
     return ast
 
 # Test the manual tokenizer and parser
-regex = "a*(b|c)"
+regex = "a|b|c"
 ast = parse_regex_to_ast(regex)
 print("AST:", ast)
