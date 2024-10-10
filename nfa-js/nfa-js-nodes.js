@@ -22,10 +22,10 @@ class NodeUtils {
 class Symbol {
     constructor(symbol) {
         this.symbol = symbol;
-        this.initialState = 0;
-        this.finalState = 1;
+        this.initialState = [ 0 ];
+        this.finalState = [ 1 ];
         this.transitions = {
-            [[0, symbol]]: 1,
+            [[0, symbol]]:  [ 1 ],
         };
     }
 
@@ -33,18 +33,25 @@ class Symbol {
         return `Symbol(${this.symbol})`;
     }
 
-    execute(input, state) {
-        if (state === this.initialState && input.length > 0 && input[0] === this.symbol) {
-            return {
-                nextState: this.finalState,
-                remainingInput: input.slice(1),
-                accepted: true
-            };
-        }
+    execute(inputs, states) {
+        // console.log('Symb', inputs);
+        const nextStates = [];
+        const nextInputs = [];
+        states.forEach((prevNextState, i) => {
+            if (
+                inputs[i] && 
+                inputs[i].length > 0 && inputs[i][0] && 
+                inputs[i][0] === this.symbol
+            ) {
+                nextStates.push(this.finalState);
+                nextInputs.push(inputs[i].slice(1));
+            }
+        });
+
         return {
-            nextState: state,
-            remainingInput: input,
-            accepted: false
+            nextStates: nextStates,
+            remainingInputs: nextInputs,
+            accepted: nextStates.length > 0
         };
     }
 }
@@ -55,8 +62,8 @@ class Concat extends NodeUtils {
         this.left = left;
         this.right = right;
 
-        this.initialState = 0;
-        this.finalState = 1;
+        this.initialState = [ 0 ];
+        this.finalState = [ 1 ];
         
         let mergeTransitions = this.mergeTransitions(left, right);
         this.transitions = {
@@ -69,33 +76,47 @@ class Concat extends NodeUtils {
         return `Concat(\n  Left: ${this.left.toString()},\n  Right: ${this.right.toString()},\n  Transitions: ${JSON.stringify(this.transitions)}\n)`;
     }
 
-    execute(input, state) {
-        // Execute left automaton first
-        const leftResult = this.left.execute(input, state);
+    execute(inputs, states) {
+        // Execute left automaton first on all state(s)
+        let leftNextStates = [];
+        let leftNextInputs = [];
+        states.forEach((prevNextState, i) => {
+            if (inputs[i] && inputs[i].length > 0) {
+                // FIXME ? pass whole inputs arr on each or 1
+                // FIXME ? initialStates doesn't really resolve anything
+                const res = this.left.execute([ inputs[i] ], [ prevNextState ]);
+                if (res.accepted) {
+                    leftNextStates = [ ...leftNextStates, ...res.nextStates ];
+                    leftNextInputs = [ ...leftNextInputs, ...res.remainingInputs ];
+                }
+            }
+        });
 
-        if (!leftResult.accepted) {
+        if (leftNextStates.length < 1) {
             return {
-                nextState: state,
-                remainingInput: input,
-                accepted: false
-            };
+                nextStates: [],
+                remainingInputs: inputs,
+                accepted: false,
+            }
         }
 
-        // Now execute the right automaton with the remaining input
-        const rightResult = this.right.execute(leftResult.remainingInput, this.right.initialState);
-
-        if (rightResult.accepted) {
-            return {
-                nextState: this.finalState,
-                remainingInput: rightResult.remainingInput,
-                accepted: true
-            };
-        }
+        // Now execute the right automaton with the remaining input and newly produced states
+        let nextStates = [];
+        let nextInputs = [];
+        leftNextStates.forEach((prevNextState, i) => {
+            if (leftNextInputs[i] && leftNextInputs[i].length > 0) {
+                const res = this.right.execute([ leftNextInputs[i] ], [ prevNextState ]);
+                if (res.accepted) {
+                    nextStates = [ ...nextStates, ...res.nextStates ];
+                    nextInputs = [ ...nextInputs, ...res.remainingInputs ];
+                }
+            }
+        });
 
         return {
-            nextState: state,
-            remainingInput: input,
-            accepted: false
+            nextStates: nextStates,
+            remainingInputs: nextInputs,
+            accepted: nextStates.length > 0
         };
     }
 }
@@ -121,32 +142,37 @@ class Union  extends NodeUtils {
         return `Union(\n  Left: ${this.left.toString()},\n  Right: ${this.right.toString()},\n  Transitions: ${JSON.stringify(this.transitions)}\n)`;
     }
 
-    execute(input, state) {
-        // Try executing the left NFA
-        let leftResult = this.left.execute(input, this.left.initialState);
-        if (leftResult.accepted) {
-            return {
-                nextState: this.finalState,
-                remainingInput: leftResult.remainingInput,
-                accepted: true
-            };
-        }
+    execute(inputs, states) {
+        let nextStates = [];
+        let nextInputs = [];
 
-        // If left NFA fails, try the right NFA
-        let rightResult = this.right.execute(input, this.right.initialState);
-        if (rightResult.accepted) {
-            return {
-                nextState: this.finalState,
-                remainingInput: rightResult.remainingInput,
-                accepted: true
-            };
-        }
-
+        console.log('Union', states, 'I', inputs);
+    
+        // Try executing both NFAs (left and right) in parallel on the same states
+        states.forEach((prevState, i) => {
+            const input = inputs[i];
+            if (input && input.length > 0) {
+                // Execute left NFA
+                const leftRes = this.left.execute([input], [prevState]);
+                if (leftRes.accepted) {
+                    nextStates = [...nextStates, ...leftRes.nextStates];
+                    nextInputs = [...nextInputs, ...leftRes.remainingInputs];
+                }
+    
+                // Execute right NFA
+                const rightRes = this.right.execute([input], [prevState]);
+                if (rightRes.accepted) {
+                    nextStates = [...nextStates, ...rightRes.nextStates];
+                    nextInputs = [...nextInputs, ...rightRes.remainingInputs];
+                }
+            }
+        });
+        
         // If neither NFA accepts, return failure
         return {
-            nextState: state,
-            remainingInput: input,
-            accepted: false
+            nextStates: nextStates,
+            remainingInputs: nextInputs,
+            accepted: nextStates.length > 0,
         };
     }
 }
@@ -169,31 +195,43 @@ class Star extends NodeUtils {
         return `Star(\n  node: ${this.node.toString()},\n  Transitions: ${JSON.stringify(this.transitions)}\n)`;
     }
 
-    execute(input, state) {
+    // FIXME merging issue in nextStates? if its (a*)*
+    execute(inputs, states) {
+        const nextStates = [];
+        const nextInputs = [];
+    
         // Option to skip the node entirely (zero occurrences)
-        if (input.length === 0 || state === this.finalState) {
-            return {
-                nextState: this.finalState,
-                remainingInput: input,
-                accepted: true
-            };
-        }
+        nextStates.push(this.finalState);
+        nextInputs.push(inputs[0]);
     
-        // Execute the node NFA for the first occurrence
-        let nodeResult = this.node.execute(input, this.node.initialState);
-        
-        // If node fails, allow the option to match zero occurrences (stop)
-        if (!nodeResult.accepted) {
-            return {
-                nextState: this.finalState,
-                remainingInput: input,
-                accepted: true
-            };
-        }
+        // Iterate to handle one or more occurrences of the node
+        let nodeStates = [this.node.initialState];
+        let nodeInputs = inputs;
+        let nodeResult;
     
-        // If node accepts, recursively execute for more repetitions
-        let remainingInput = nodeResult.remainingInput;
-        return this.execute(remainingInput, this.node.initialState);
+        while (nodeStates.length > 0) {
+            nodeResult = this.node.execute(nodeInputs, nodeStates);
+    
+            if (!nodeResult.accepted) {
+                break; // Stop if the node cannot be matched
+            }
+    
+            // Add next states and inputs from the node
+            nextStates.push(this.finalState);
+            nextInputs.push(nodeResult.remainingInputs[0]);
+    
+            // Update node states and inputs for the next iteration
+            nodeStates = nodeResult.nextStates;
+            nodeInputs = nodeResult.remainingInputs;
+        }
+
+        console.log('STAR', nextInputs, 'NS', nextStates);
+    
+        return {
+            nextStates: nextStates,
+            remainingInputs: nextInputs,
+            accepted: nextStates.length > 0,
+        };
     }
 }
 
@@ -214,34 +252,31 @@ class Question {
         return `Question(\n  node: ${this.node.toString()},\n  Transitions: ${JSON.stringify(this.transitions)}\n)`;
     }
 
-    execute(input, state) {
-        // Start by checking for zero occurrences (immediate acceptance)
-        if (input.length === 0 || state === this.finalState) {
-            return {
-                nextState: this.finalState,
-                remainingInput: input,
-                accepted: true
-            };
-        }
-    
-        // Try executing the underlying node to match one occurrence
-        const nodeResult = this.node.execute(input, this.node.initialState);
-        
-        // Check if the node successfully matched
+    execute(inputs, states) {
+        let nextStates = [];
+        let nextInputs = [];
+
+        // Accept zero occurrences of the node (immediate acceptance)
+        nextStates.push(this.finalState);
+        nextInputs.push(inputs[0]);
+
+        // Try executing the node for one occurrence
+        const nodeResult = this.node.execute(inputs, states);
+
+        // If node matches, return node's result
         if (nodeResult.accepted) {
-            // If it accepted, return the result from the node execution
             return {
-                nextState: this.finalState,
-                remainingInput: nodeResult.remainingInput,
+                nextStates: nodeResult.nextStates,
+                remainingInputs: nodeResult.remainingInputs,
                 accepted: true
             };
         }
-    
-        // If the node does not match, still accept with zero occurrences
+
+        // If node doesn't match, still accept (zero occurrences)
         return {
-            nextState: this.finalState,
-            remainingInput: input,
-            accepted: true
+            nextStates: nextStates,    // Return the zero occurrences state
+            remainingInputs: nextInputs, // Remaining inputs stay the same
+            accepted: true // Zero occurrences still accepted
         };
     }
 }
@@ -257,22 +292,21 @@ class Dot {
         return `DOT\n`;
     }
 
-    execute(input, state) {
+    execute(inputs, states) {
         // Check if there is input available to match
-        if (input.length === 0) {
-            return {
-                nextState: this.finalState,
-                remainingInput: input,
-                accepted: false // Cannot accept if there's no input to match
-            };
-        }
-
-        // Match any character
-        const char = input[0]; // Take the first character from input
+        const nextStates = [];
+        const nextInputs = [];
+        inputs.forEach((input, i) => {
+            if (input.length > 0) {
+                nextStates.push([ this.finalState ]);
+                nextInputs.push(input.slice(1));
+            }
+        });
+        
         return {
-            nextState: this.finalState, // Move to the final state
-            remainingInput: input.slice(1), // Remove the matched character from input
-            accepted: true // Accept the match
+            nextStates: nextStates, // Move to the final state
+            remainingInputs: nextInputs, // Remove the matched character from input
+            accepted: nextStates.length > 0 // Accept the match
         };
     }
 }
@@ -294,43 +328,42 @@ class Plus {
         return `Plus(\n  node: ${this.node.toString()},\n  Transitions: ${JSON.stringify(this.transitions)}\n)`;
     }
 
-    execute(input, state) {
-        // Check if there is input available to match
-        if (input.length === 0) {
+    execute(inputs, states) {
+        let nextStates = [];
+        let nextInputs = [];
+
+        // First, ensure at least one occurrence of the node is matched
+        let nodeResult = this.node.execute(inputs, states);
+        
+        if (!nodeResult.accepted) {
+            // If no match occurs initially, + requires at least one match, so fail
             return {
-                nextState: this.finalState,
-                remainingInput: input,
-                accepted: false // Cannot accept if there's no input to match
+                nextStates: [],
+                remainingInputs: inputs,
+                accepted: false
             };
         }
-    
-        // Try to match the node for the first occurrence
-        let nodeResult = this.node.execute(input, this.node.initialState);
-    
-        // If the first match is successful, continue matching
-        if (nodeResult.accepted) {
-            let remainingInput = nodeResult.remainingInput;
-    
-            // Continue to match as long as there are more occurrences
-            while (remainingInput.length > 0) {
-                nodeResult = this.node.execute(remainingInput, this.node.initialState);
-                if (!nodeResult.accepted) break; // Exit if no more matches
-    
-                remainingInput = nodeResult.remainingInput; // Update remaining input
+
+        // If one match occurs, continue trying to match more occurrences
+        nextStates = nodeResult.nextStates;
+        nextInputs = nodeResult.remainingInputs;
+
+        while (true) {
+            let moreResult = this.node.execute(nextInputs, nextStates);
+            if (!moreResult.accepted) {
+                break;  // No more matches; exit loop
             }
-    
-            return {
-                nextState: this.finalState, // Final state after matching
-                remainingInput: remainingInput, // Remaining input after all matches
-                accepted: true // At least one match was accepted
-            };
+            
+            // Accumulate results if additional matches are found
+            nextStates = moreResult.nextStates;
+            nextInputs = moreResult.remainingInputs;
         }
-    
-        // If no match occurs, return failure
+        
+        // Return the results of matching at least one occurrence
         return {
-            nextState: this.finalState,
-            remainingInput: input,
-            accepted: false // No matches found
+            nextStates: nextStates,
+            remainingInputs: nextInputs,
+            accepted: true // At least one match was found
         };
     }
     
