@@ -77,41 +77,50 @@ class Concat extends NodeUtils {
     }
 
     execute(inputs, states) {
+        if (!this.left) console.log('Concat', this);
         // Execute left automaton first on all state(s)
-        let leftNextStates = [];
-        let leftNextInputs = [];
-        states.forEach((prevNextState, i) => {
-            if (inputs[i] && inputs[i].length > 0) {
-                // FIXME ? pass whole inputs arr on each or 1
-                // FIXME ? initialStates doesn't really resolve anything
-                const res = this.left.execute([ inputs[i] ], [ prevNextState ]);
-                if (res.accepted) {
-                    leftNextStates = [ ...leftNextStates, ...res.nextStates ];
-                    leftNextInputs = [ ...leftNextInputs, ...res.remainingInputs ];
+        let leftNextStates = this.left ? [] : states;
+        let leftNextInputs = this.left ? [] : inputs;
+        
+        // FIXME
+        if (this.left) {
+            states.forEach((prevNextState, i) => {
+                if (inputs[i] && inputs[i].length > 0) {
+                    // FIXME ? pass whole inputs arr on each or 1
+                    // FIXME ? initialStates doesn't really resolve anything
+                    const res = this.left.execute([ inputs[i] ], [ prevNextState ]);
+                    if (res.accepted) {
+                        leftNextStates = [ ...leftNextStates, ...res.nextStates ];
+                        leftNextInputs = [ ...leftNextInputs, ...res.remainingInputs ];
+                    }
                 }
-            }
-        });
-
-        if (leftNextStates.length < 1) {
-            return {
-                nextStates: [],
-                remainingInputs: inputs,
-                accepted: false,
-            }
+            });
         }
 
+        // FIXME
+        // if (leftNextStates.length < 1 && this.left) {
+        //     return {
+        //         nextStates: [],
+        //         remainingInputs: inputs,
+        //         accepted: false,
+        //     }
+        // }
+
         // Now execute the right automaton with the remaining input and newly produced states
-        let nextStates = [];
-        let nextInputs = [];
-        leftNextStates.forEach((prevNextState, i) => {
-            if (leftNextInputs[i] && leftNextInputs[i].length > 0) {
-                const res = this.right.execute([ leftNextInputs[i] ], [ prevNextState ]);
-                if (res.accepted) {
-                    nextStates = [ ...nextStates, ...res.nextStates ];
-                    nextInputs = [ ...nextInputs, ...res.remainingInputs ];
+        let nextStates = this.right ? [] : leftNextStates;
+        let nextInputs = this.right ? [] : leftNextInputs;
+        
+        if (this.right) {
+            leftNextStates.forEach((prevNextState, i) => {
+                if (leftNextInputs[i] && leftNextInputs[i].length > 0) {
+                    const res = this.right.execute([ leftNextInputs[i] ], [ prevNextState ]);
+                    if (res.accepted) {
+                        nextStates = [ ...nextStates, ...res.nextStates ];
+                        nextInputs = [ ...nextInputs, ...res.remainingInputs ];
+                    }
                 }
-            }
-        });
+            });
+        }
 
         return {
             nextStates: nextStates,
@@ -264,6 +273,9 @@ class Question {
         const nodeResult = this.node.execute(inputs, states);
 
         // If node matches, return node's result
+
+        console.log('Question --->', nodeResult);
+
         if (nodeResult.accepted) {
             return {
                 nextStates: nodeResult.nextStates,
@@ -344,22 +356,29 @@ class Plus {
             };
         }
 
-        // If one match occurs, continue trying to match more occurrences
-        nextStates = nodeResult.nextStates;
-        nextInputs = nodeResult.remainingInputs;
+        // Accumulate results from the first successful match
+        nextStates.push(...nodeResult.nextStates);
+        nextInputs.push(...nodeResult.remainingInputs);
+
+        // Try to match additional occurrences
+        let moreStates = nodeResult.nextStates;
+        let moreInputs = nodeResult.remainingInputs;
 
         while (true) {
-            let moreResult = this.node.execute(nextInputs, nextStates);
+            let moreResult = this.node.execute(moreInputs, moreStates);
             if (!moreResult.accepted) {
                 break;  // No more matches; exit loop
             }
             
-            // Accumulate results if additional matches are found
-            nextStates = moreResult.nextStates;
-            nextInputs = moreResult.remainingInputs;
+            // Accumulate all valid states and inputs from additional matches
+            nextStates.push(...moreResult.nextStates);
+            nextInputs.push(...moreResult.remainingInputs);
+
+            moreStates = moreResult.nextStates;
+            moreInputs = moreResult.remainingInputs;
         }
         
-        // Return the results of matching at least one occurrence
+        // Return all accumulated states and inputs
         return {
             nextStates: nextStates,
             remainingInputs: nextInputs,
@@ -378,14 +397,22 @@ class Group {
         return `Group(\n  node: ${this.node.toString()},\n`;
     }
 
-    execute(input, state) {
-        // Start executing the node inside the group
-        let nodeResult = this.node.execute(input, this.node.initialState);
-    
-        // Return the result of the node execution
+    execute(inputs, states) {
+        let nextStates = [];
+        let nextInputs = [];
+        
+        // Execute the node encapsulated in the group
+        const nodeResult = this.node.execute(inputs, states);
+
+        if (nodeResult.accepted) {
+            // If node execution is successful, accumulate the result
+            nextStates = nodeResult.nextStates;
+            nextInputs = nodeResult.remainingInputs;
+        }
+
         return {
-            nextState: nodeResult.nextState,
-            remainingInput: nodeResult.remainingInput,
+            nextStates: nextStates,
+            remainingInputs: nextInputs,
             accepted: nodeResult.accepted
         };
     }

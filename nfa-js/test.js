@@ -63,17 +63,17 @@ assertEqual(test("(ab|cd)e", "abe"), true, 'Test 32: "(ab|cd)e" should match "ab
 assertEqual(test("(ab|cd)e", "cde"), true, 'Test 33: "(ab|cd)e" should match "cde"');
 
 // Anchors (^, $)
-// assertEqual(test("^abc", "abc"), true, 'Test 34: "^abc" should match "abc"');
-// assertEqual(test("^abc", "xabc"), false, 'Test 35: "^abc" should not match "xabc"');
-// assertEqual(test("abc$", "abc"), true, 'Test 36: "abc$" should match "abc"');
-// assertEqual(test("abc$", "abcd"), false, 'Test 37: "abc$" should not match "abcd"');
-// assertEqual(test("^abc$", "abc"), true, 'Test 38: "^abc$" should match "abc"');
+assertEqual(test("^abc", "abc"), true, 'Test 34: "^abc" should match "abc"');
+assertEqual(test("^abc", "xabc"), false, 'Test 35: "^abc" should not match "xabc"');
+assertEqual(test("abc$", "abc"), true, 'Test 36: "abc$" should match "abc"');
+assertEqual(test("abc$", "abcd"), false, 'Test 37: "abc$" should not match "abcd"');
+assertEqual(test("^abc$", "abc"), true, 'Test 38: "^abc$" should match "abc"');
 
 // Combined Operators
 assertEqual(test("a.*b+", "a123bb"), true, 'Test 39: "a.*b+" should match "a123bb"');
 assertEqual(test("a.*b+", "ab"), true, 'Test 40: "a.*b+" should match "ab"');
-// assertEqual(test("^a.*b+$", "a123bb"), true, 'Test 41: "^a.*b+$" should match "a123bb"');
-// assertEqual(test("^a.*b+$", "123ab"), false, 'Test 42: "^a.*b+$" should not match "123ab"');
+assertEqual(test("^a.*b+$", "a123bb"), true, 'Test 41: "^a.*b+$" should match "a123bb"');
+assertEqual(test("^a.*b+$", "123ab"), false, 'Test 42: "^a.*b+$" should not match "123ab"');
 assertEqual(test("(a|b)*c", "aac"), true, 'Test 43: "(a|b)*c" should match "aac"');
 assertEqual(test("(a|b)*c", "bbc"), true, 'Test 44: "(a|b)*c" should match "bbc"');
 

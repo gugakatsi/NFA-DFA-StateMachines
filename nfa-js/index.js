@@ -12,9 +12,37 @@ const tokenizer = new Tokenizer();
 const test = (pattern, string) => {
     // TODO just execute nfa return true if any states in Fstate
     const tokens = tokenizer.tokenize(pattern);
-    const nfa = parser.parse(tokens);
-    const res = nfa.execute(string, nfa.initialState);
-    return res.accepted;
+    const { nfa, meta } = parser.parse(tokens);
+    console.log('meta', meta);
+    let res = nfa.execute([ string ], [ nfa.initialState ]);
+
+    // Carrot and $
+    // Carrot and railroad
+    let resArr = [ res ];
+    let railroad = meta.start ? string.length : 0; // disable if meta.start
+    while (railroad < string.length) { // FIXME -> after implement groups feature (in match api)
+        railroad++;
+        console.log('rail++');
+        res = nfa.execute([ string.slice(railroad) ], [ nfa.initialState ]);
+        resArr.push(res);
+    }
+
+    // QuickFix
+    // . Collect arr of res
+    // . Filter res by acceptences
+    // . Then if we have End check in same manner
+    let acceptedResArr = resArr.filter((r, i) => {
+        return r.accepted;
+    });
+    if (!meta.end && acceptedResArr.length > 0) return true;
+
+    // Check end operator
+    if (acceptedResArr.length < 1) return false; 
+    return acceptedResArr.filter((r, i) => {
+        return r.remainingInputs.filter((input, i) => {
+            return input === '' || input.length === 0 ? true : false
+        }).length > 0;
+    }).length > 0;
 };
 
 /*

@@ -74,7 +74,10 @@ class Parser {
         //     meta: this.meta,
         // }
         const nfa = this.parseUnion();
-        return nfa;
+        return {
+            nfa,
+            meta: this.meta,
+        };
     }
 
     parseUnion() {
@@ -97,7 +100,14 @@ class Parser {
 
     parseConcat() {
         let node = this.parseAtom();
-        while (this.pos < this.tokens.length && ['DOT', 'SYMBOL', 'LPAREN', 'ESCAPE'].indexOf(this.tokens[this.pos][0]) !== -1) {
+        while (this.pos < this.tokens.length && [
+            'DOT', 
+            'SYMBOL', 
+            'LPAREN', 
+            'ESCAPE',
+            'CARROT',
+            'END'
+        ].indexOf(this.tokens[this.pos][0]) !== -1) {
             let right = this.parseAtom();
             node = new Concat(node, right);
         }
@@ -156,10 +166,23 @@ class Parser {
             return this.parseSymbol();
         } else if (this.matches('DOT')) {
             return this.parseDot();
-        } else if (this.matches('CARROT')) {
+        } else if (
+            this.matches('CARROT') &&
+            (
+                (this.tokens[this.pos - 2] && this.tokens[this.pos - 2] === 'LPAREN') ||
+                (this.tokens[this.pos] && this.tokens[this.pos] === 'RPAREN') ||
+                this.pos === 1
+            )    
+        ) {
             this.meta['start'] = true;
-        } else if (this.matches('END')) {
-            this.meta['end'] = false;
+        } else if (
+            this.matches('END') && 
+            (
+                (this.tokens[this.pos] && this.tokens[this.pos] === 'RPAREN') ||
+                this.pos === this.tokens.length
+            )
+        ) {
+            this.meta['end'] = true;
         } else {
             throw Error(`Unknown token ${this.tokens[this.pos]}`);
         }
