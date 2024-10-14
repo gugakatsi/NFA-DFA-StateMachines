@@ -73,33 +73,36 @@ class Parser {
         //     nfa: this.parseUnion(),
         //     meta: this.meta,
         // }
-        const nfa = this.parseUnion();
+        const nfa = this.parseUnion(0);
         return {
             nfa,
             meta: this.meta,
         };
     }
 
-    parseUnion() {
-        let node = this.parseConcat();
+    parseUnion(depth) {
+        let node = this.parseConcat(depth);
         while (this.matches('UNION')) {
-            let right = this.parseConcat();
-            node = new Union(node, right);
+            let right = this.parseConcat(depth + 1);
+            let pattern = node.toString(true) + '|' + right.toString(true);
+            node = new Union(node, right, depth, pattern);
         }
         return node;
     }
 
-    parseGroupOrUnion() {
-        let node = this.parseConcat();
+    parseGroupOrUnion(depth) {
+        let node = this.parseConcat(depth + 1);
         while (this.matches('UNION')) {
-            let right = this.parseConcat();
-            node = new Union(node, right);
+            let right = this.parseConcat(depth + 1);
+            let pattern = node.toString(true) + '|' + right.toString(true);
+            node = new Union(node, right, depth + 1, pattern);
         }
-        return new Group(node);
+        let groupPattern = node.toString(true);
+        return new Group(node, depth, groupPattern);
     }
 
-    parseConcat() {
-        let node = this.parseAtom();
+    parseConcat(depth) {
+        let node = this.parseAtom(depth);
         while (this.pos < this.tokens.length && [
             'DOT', 
             'SYMBOL', 
@@ -108,45 +111,49 @@ class Parser {
             'CARROT',
             'END'
         ].indexOf(this.tokens[this.pos][0]) !== -1) {
-            let right = this.parseAtom();
-            node = new Concat(node, right);
+            let right = this.parseAtom(depth + 1);
+            let pattern = `${node?.toString(true)}-${right?.toString(true)}`;
+            node = new Concat(node, right, depth, pattern);
         }
         return node;
     }
 
-    parseAtom() {
-        let node = this.parseFactory();
+    parseAtom(depth) {
+        let node = this.parseFactory(depth);
         if (this.matches('STAR') || this.matches('QUESTION') || this.matches('PLUS')) {
+            let pattern = node.toString(true);
             if (this.tokens[this.pos - 1][0] === 'STAR') {
-                node = new Star(node);
+                node = new Star(node, depth, pattern);
             } else if (this.tokens[this.pos - 1][0] === 'QUESTION') {
-                node = new Question(node);
+                node = new Question(node, depth, pattern);
             } else if (this.tokens[this.pos - 1][0] === 'PLUS') {
-                node = new Plus(node);
+                node = new Plus(node, depth, pattern);
             }
         }
         return node;
     }
 
-    parseEscape() {
+    // FIXME -> replace or Implement EscapeNode
+    parseEscape(depth) {
         if (this.pos < this.tokens.length) {
             this.pos++;
             const escapedChar = this.tokens[this.pos - 1][1];
-            return new Escape(new Symbol(escapedChar));
+            return new Symbol(escapedChar, depth, '\\' + escapedChar);
         } else {
             throw Error(`Unexpected end of input after escape character at position ${this.pos}`);
         }
     }
 
-    parseDot() {
-        return new Dot();
+    parseDot(depth) {
+        return new Dot(depth, '.');
     }
 
-    parseSymbol() {
-        return new Symbol(this.tokens[this.pos - 1][1]);
+    parseSymbol(depth) {
+        const symbolPattern = this.tokens[this.pos - 1][1];
+        return new Symbol(symbolPattern, depth, symbolPattern);
     } // Symbol
 
-    parseFactory() {
+    parseFactory(depth) {
         // 1. () parenths validity
         // 2. Check for carrot at start 
         // 3. Check for $ at end -> There $ in groups! -> validity of this 
@@ -155,17 +162,17 @@ class Parser {
         // 1. Start with parse concat
         // 2. 
         if (this.matches('ESCAPE')) {
-            return this.parseEscape();
+            return this.parseEscape(depth);
         } else if (this.matches('LPAREN')) {
-            const node = this.parseGroupOrUnion();
+            const node = this.parseGroupOrUnion(depth);
             if (!this.matches('RPAREN')) {
                 throw Error(`No Closing paren at ${this.pos}`);
             }
             return node;
         } else if (this.matches('SYMBOL')) {
-            return this.parseSymbol();
+            return this.parseSymbol(depth);
         } else if (this.matches('DOT')) {
-            return this.parseDot();
+            return this.parseDot(depth);
         } else if (
             this.matches('CARROT') &&
             (

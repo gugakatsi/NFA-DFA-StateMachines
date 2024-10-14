@@ -1,3 +1,21 @@
+const { Tree, TreeNode } = require('./debug/ds');
+
+const NFA_NODES_CONFIG = {
+    debug: true,
+    collectStack: false,
+    treeDebugging: true,
+    callstack: [], // { type-pattern, input, output }
+    trees: {},
+};
+
+const enableNodeDebug = () => {
+    NFA_NODES_CONFIG['debug'] = true;
+};
+
+const disableNodeDebug = () => {
+    NFA_NODES_CONFIG['debug'] = false;
+}
+
 class NodeUtils {
     constructor() {}
 
@@ -20,12 +38,16 @@ class NodeUtils {
 }
 
 class Symbol {
-    constructor(symbol) {
+    constructor(symbol, depth, pattern) {
+        this.type = 'Symbol';
+        this.pattern = pattern;
+        this.depth = depth;
+
         this.symbol = symbol;
         this.initialState = [ 0 ];
         this.finalState = [ 1 ];
         this.transitions = {
-            [[0, symbol]]:  [ 1 ],
+            [ [0, symbol] ]:  [ 1 ],
         };
     }
 
@@ -33,14 +55,72 @@ class Symbol {
         return `Symbol(${this.symbol})`;
     }
 
+    // onDebug(inputs, finalOutput) {
+    //     if (!NFA_NODES_CONFIG['collectStack']) return;
+    //     NFA_NODES_CONFIG['callstack'].push({
+    //         type: `Symbol-`,
+    //         inputs,
+    //         finalOutput,
+    //     });
+    // }
+
+    // debugLogEntry(inputs, states, nextInputs, nextStates) {
+    //     if (!NFA_NODES_CONFIG['debug']) return;
+    //     const message = `
+    //         =============================
+    //         type: ${this.type}
+    //         pattern: ${this.pattern}
+    //         inputs: ${inputs}
+    //         states: ${states}
+    //         nextInputs: ${nextInputs}
+    //         nextStates: ${nextStates}
+    //         -----------------------------
+    //         \n
+    //     `;
+    //     console.log(message);
+    // }
+
+    // debugLogFinal(inputs, states, final) {
+    //     if (!NFA_NODES_CONFIG['debug']) return;
+    //     const message = `
+    //         =============================
+    //         type: ${this.type}
+    //         pattern: ${this.pattern}
+    //         inputs: ${inputs}
+    //         states: ${states}
+    //         finalOutput: ${final}
+    //         -----------------------------
+    //         \n
+    //     `;
+    //     console.log(message);
+    // }
+
+    onTreeDebug(out) {
+        const { trees } = NFA_NODES_CONFIG;
+        let levelTree = trees[this.depth];
+        if (!levelTree) {
+            trees[this.depth] = new Tree(new TreeNode(`${this.type}-${this.pattern}-${out.remainingInputs[0]}`));
+            levelTree = trees[this.depth];
+        }
+        // 1. Iterate out.remainingInputs
+        // 2. Append 
+        out.remainingInputs.forEach((item, i) => {
+            levelTree.root.children.push(new TreeNode(`${this.type}-${this.pattern}-${item}`));
+        });
+    }
+
+    // TODO: COLLECT DEBUG INPUTS IN EXEC?
+    // TODO: FIND EACH PARENT -> append in that level tree  
     execute(inputs, states) {
-        // console.log('Symb', inputs);
         const nextStates = [];
         const nextInputs = [];
+
+        // this.debugLogEntry(inputs, states, nextInputs);
+
         states.forEach((prevNextState, i) => {
             if (
-                inputs[i] && 
-                inputs[i].length > 0 && inputs[i][0] && 
+                // inputs[i] && 
+                // inputs[i].length > 0 && inputs[i][0] && 
                 inputs[i][0] === this.symbol
             ) {
                 nextStates.push(this.finalState);
@@ -48,17 +128,32 @@ class Symbol {
             }
         });
 
-        return {
+        // this.debugLogFinal(inputs, states, {
+        //     nextStates: nextStates,
+        //     remainingInputs: nextInputs,
+        //     accepted: nextStates.length > 0
+        // });
+        // this.onDebug(inputs, {});
+        const out = {
+            type: this.type,
             nextStates: nextStates,
             remainingInputs: nextInputs,
             accepted: nextStates.length > 0
         };
+
+        this.onTreeDebug(out);
+
+        return out;
     }
 }
 
 class Concat extends NodeUtils {
-    constructor(left, right) {
+    constructor(left, right, depth, pattern) {
         super(left, right);
+        this.type = 'Concat';
+        this.pattern = pattern;
+        this.depth = depth;
+
         this.left = left;
         this.right = right;
 
@@ -72,28 +167,43 @@ class Concat extends NodeUtils {
         }
     }
     
-    toString() {
-        return `Concat(\n  Left: ${this.left.toString()},\n  Right: ${this.right.toString()},\n  Transitions: ${JSON.stringify(this.transitions)}\n)`;
+    toString(short = false) {
+        return `Concat(\n  Left: ${this.left?.toString(short)},\n  Right: ${this.right?.toString(short)},\n  ${short ? '' : 'Transitions:'} ${short ? '' : JSON.stringify(this.transitions)}`;
+    }
+    
+    onTreeDebug(out) {
+        const { trees } = NFA_NODES_CONFIG;
+        let levelTree = trees[this.depth];
+        if (!levelTree) {
+            trees[this.depth] = new Tree(new TreeNode(`${this.type}-${this.pattern}-${out.remainingInputs[0]}`));
+            levelTree = trees[this.depth];
+        }
+        // 1. Iterate out.remainingInputs
+        // 2. Append 
+        out.remainingInputs.forEach((item, i) => {
+            levelTree.root.children.push(new TreeNode(`${this.type}-${this.pattern}-${item}`));
+        });
     }
 
     execute(inputs, states) {
-        if (!this.left) console.log('Concat', this);
         // Execute left automaton first on all state(s)
         let leftNextStates = this.left ? [] : states;
         let leftNextInputs = this.left ? [] : inputs;
         
         // FIXME
+        let res;
+
         if (this.left) {
             states.forEach((prevNextState, i) => {
-                if (inputs[i] && inputs[i].length > 0) {
+                // if (inputs[i] && inputs[i].length > 0) {
                     // FIXME ? pass whole inputs arr on each or 1
                     // FIXME ? initialStates doesn't really resolve anything
-                    const res = this.left.execute([ inputs[i] ], [ prevNextState ]);
+                    res = this.left.execute([ inputs[i] ], [ prevNextState ]);
                     if (res.accepted) {
                         leftNextStates = [ ...leftNextStates, ...res.nextStates ];
                         leftNextInputs = [ ...leftNextInputs, ...res.remainingInputs ];
                     }
-                }
+                // }
             });
         }
 
@@ -112,27 +222,37 @@ class Concat extends NodeUtils {
         
         if (this.right) {
             leftNextStates.forEach((prevNextState, i) => {
-                if (leftNextInputs[i] && leftNextInputs[i].length > 0) {
-                    const res = this.right.execute([ leftNextInputs[i] ], [ prevNextState ]);
+                // if (leftNextInputs[i] && leftNextInputs[i].length > 0) {
+                    res = this.right.execute([ leftNextInputs[i] ], [ prevNextState ]);
                     if (res.accepted) {
                         nextStates = [ ...nextStates, ...res.nextStates ];
                         nextInputs = [ ...nextInputs, ...res.remainingInputs ];
                     }
-                }
+                // }
             });
         }
 
-        return {
+        const out = {
+            pattern: this.pattern,
+            type: this.type,
             nextStates: nextStates,
             remainingInputs: nextInputs,
             accepted: nextStates.length > 0
         };
+        
+        this.onTreeDebug(out);
+
+        return out;
     }
 }
 
 class Union  extends NodeUtils {
-    constructor(left, right) {
+    constructor(left, right, depth, pattern) {
         super(left, right);
+        this.type = 'Union';
+        this.pattern = pattern;
+        this.depth = depth;
+
         this.left = left;
         this.right = right;
 
@@ -147,15 +267,27 @@ class Union  extends NodeUtils {
         }
     }
 
-    toString() {
-        return `Union(\n  Left: ${this.left.toString()},\n  Right: ${this.right.toString()},\n  Transitions: ${JSON.stringify(this.transitions)}\n)`;
+    toString(short = false) {
+        return `Union(\n  Left: ${this.left?.toString(short)},\n  Right: ${this.right?.toString(short)},\n  Transitions: ${!short ?? JSON.stringify(this.transitions)}\n)`;
+    }
+
+    onTreeDebug(out) {
+        const { trees } = NFA_NODES_CONFIG;
+        let levelTree = trees[this.depth];
+        if (!levelTree) {
+            trees[this.depth] = new Tree(new TreeNode(`${this.type}-${this.pattern}-${out.remainingInputs[0]}`));
+            levelTree = trees[this.depth];
+        }
+        // 1. Iterate out.remainingInputs
+        // 2. Append 
+        out.remainingInputs.forEach((item, i) => {
+            levelTree.root.children.push(new TreeNode(`${this.type}-${this.pattern}-${item}`));
+        });
     }
 
     execute(inputs, states) {
         let nextStates = [];
         let nextInputs = [];
-
-        console.log('Union', states, 'I', inputs);
     
         // Try executing both NFAs (left and right) in parallel on the same states
         states.forEach((prevState, i) => {
@@ -176,21 +308,30 @@ class Union  extends NodeUtils {
                 }
             }
         });
-        
-        // If neither NFA accepts, return failure
-        return {
+
+        const out = {
+            type: this.type,
             nextStates: nextStates,
             remainingInputs: nextInputs,
             accepted: nextStates.length > 0,
         };
+
+        this.onTreeDebug(out);
+        
+        // If neither NFA accepts, return failure
+        return out;
     }
 }
 
 class Star extends NodeUtils {
-    constructor(node) {
+    constructor(node, depth, pattern) {
         super();
+        this.type = 'Star';
+        this.pattern = pattern;
+        this.depth = depth;
+        
         this.node = node;
-
+        
         this.initialState = 0;
         this.finalState = 1;
         this.transitions = {
@@ -200,19 +341,33 @@ class Star extends NodeUtils {
         };
     }
 
-    toString() {
-        return `Star(\n  node: ${this.node.toString()},\n  Transitions: ${JSON.stringify(this.transitions)}\n)`;
+    toString(short = false) {
+        return `Star(\n  node: ${this.node?.toString(short)},\n  Transitions: ${!short ?? JSON.stringify(this.transitions)}\n)`;
+    }
+
+    onTreeDebug(out) {
+        const { trees } = NFA_NODES_CONFIG;
+        let levelTree = trees[this.depth];
+        if (!levelTree) {
+            trees[this.depth] = new Tree(new TreeNode(`${this.type}-${this.pattern}-${out.remainingInputs[0]}`));
+            levelTree = trees[this.depth];
+        }
+        // 1. Iterate out.remainingInputs
+        // 2. Append 
+        out.remainingInputs.forEach((item, i) => {
+            levelTree.root.children.push(new TreeNode(`${this.type}-${this.pattern}-${item}`));
+        });
     }
 
     // FIXME merging issue in nextStates? if its (a*)*
     execute(inputs, states) {
         const nextStates = [];
         const nextInputs = [];
-    
-        // Option to skip the node entirely (zero occurrences)
+
+        // / Option to skip the node entirely (zero occurrences)
         nextStates.push(this.finalState);
         nextInputs.push(inputs[0]);
-    
+
         // Iterate to handle one or more occurrences of the node
         let nodeStates = [this.node.initialState];
         let nodeInputs = inputs;
@@ -220,32 +375,39 @@ class Star extends NodeUtils {
     
         while (nodeStates.length > 0) {
             nodeResult = this.node.execute(nodeInputs, nodeStates);
-    
-            if (!nodeResult.accepted) {
+            
+            if (!nodeResult.accepted || nodeResult.isZeroOccurence) {
                 break; // Stop if the node cannot be matched
+            } else {
+                // Add next states and inputs from the node
+                nextStates.push(this.finalState);
+                nextInputs.push(nodeResult.remainingInputs[0]);
+        
+                // Update node states and inputs for the next iteration
+                nodeStates = nodeResult.nextStates;
+                nodeInputs = nodeResult.remainingInputs;
             }
-    
-            // Add next states and inputs from the node
-            nextStates.push(this.finalState);
-            nextInputs.push(nodeResult.remainingInputs[0]);
-    
-            // Update node states and inputs for the next iteration
-            nodeStates = nodeResult.nextStates;
-            nodeInputs = nodeResult.remainingInputs;
         }
 
-        console.log('STAR', nextInputs, 'NS', nextStates);
-    
-        return {
+        const out = {
+            type: this.type,
             nextStates: nextStates,
             remainingInputs: nextInputs,
             accepted: nextStates.length > 0,
         };
+
+        this.onTreeDebug(out);
+
+        return out;
     }
 }
 
 class Question {
-    constructor(node) {
+    constructor(node, depth, pattern) {
+        this.type = 'Question';
+        this.pattern = pattern;
+        this.depth = depth;
+
         this.node = node;
 
         this.initialState = 0;
@@ -258,7 +420,21 @@ class Question {
     }
 
     toString() {
-        return `Question(\n  node: ${this.node.toString()},\n  Transitions: ${JSON.stringify(this.transitions)}\n)`;
+        return `Question(\n  node: ${this.node?.toString()},\n  Transitions: ${JSON.stringify(this.transitions)}\n)`;
+    }
+
+    onTreeDebug(out) {
+        const { trees } = NFA_NODES_CONFIG;
+        let levelTree = trees[this.depth];
+        if (!levelTree) {
+            trees[this.depth] = new Tree(new TreeNode(`${this.type}-${this.pattern}-${out.remainingInputs[0]}`));
+            levelTree = trees[this.depth];
+        }
+        // 1. Iterate out.remainingInputs
+        // 2. Append 
+        out.remainingInputs.forEach((item, i) => {
+            levelTree.root.children.push(new TreeNode(`${this.type}-${this.pattern}-${item}`));
+        });
     }
 
     execute(inputs, states) {
@@ -273,28 +449,35 @@ class Question {
         const nodeResult = this.node.execute(inputs, states);
 
         // If node matches, return node's result
-
-        console.log('Question --->', nodeResult);
-
         if (nodeResult.accepted) {
             return {
+                type: 'question',
                 nextStates: nodeResult.nextStates,
                 remainingInputs: nodeResult.remainingInputs,
-                accepted: true
+                accepted: true,
             };
         }
 
-        // If node doesn't match, still accept (zero occurrences)
-        return {
+        const out = {
+            type: 'question',
             nextStates: nextStates,    // Return the zero occurrences state
             remainingInputs: nextInputs, // Remaining inputs stay the same
-            accepted: true // Zero occurrences still accepted
+            accepted: true, // Zero occurrences still accepted
         };
+
+        this.onTreeDebug(out);
+
+        // If node doesn't match, still accept (zero occurrences)
+        return out;
     }
 }
 
 class Dot {
-    constructor() {
+    constructor(depth) {
+        this.type = 'Dot';
+        this.pattern = 'dot';
+        this.depth = depth;
+
         this.initialState = 0;
         this.finalState = 0;
         this.transitions = {};
@@ -302,6 +485,20 @@ class Dot {
 
     toString() {
         return `DOT\n`;
+    }
+
+    onTreeDebug(out) {
+        const { trees } = NFA_NODES_CONFIG;
+        let levelTree = trees[this.depth];
+        if (!levelTree) {
+            trees[this.depth] = new Tree(new TreeNode(`${this.type}-${this.pattern}-${out.remainingInputs[0]}`));
+            levelTree = trees[this.depth];
+        }
+        // 1. Iterate out.remainingInputs
+        // 2. Append 
+        out.remainingInputs.forEach((item, i) => {
+            levelTree.root.children.push(new TreeNode(`${this.type}-${this.pattern}-${item}`));
+        });
     }
 
     execute(inputs, states) {
@@ -314,18 +511,26 @@ class Dot {
                 nextInputs.push(input.slice(1));
             }
         });
-        
-        return {
+
+        const out = {
+            type: this.type,
             nextStates: nextStates, // Move to the final state
             remainingInputs: nextInputs, // Remove the matched character from input
             accepted: nextStates.length > 0 // Accept the match
         };
+
+        this.onTreeDebug(out);
+        
+        return out;
     }
 }
 
 class Plus {
-    constructor(node) {
+    constructor(node, depth, pattern) {
         this.type = 'plus';
+        this.pattern = pattern;
+        this.depth = depth;
+
         this.node = node;
 
         this.initialState = 0;
@@ -336,8 +541,22 @@ class Plus {
         };
     }
 
-    toString() {
-        return `Plus(\n  node: ${this.node.toString()},\n  Transitions: ${JSON.stringify(this.transitions)}\n)`;
+    toString(short) {
+        return `Plus(\n  node: ${this.node?.toString(short)},\n  Transitions: ${!short ?? JSON.stringify(this.transitions)}\n)`;
+    }
+
+    onTreeDebug(out) {
+        const { trees } = NFA_NODES_CONFIG;
+        let levelTree = trees[this.depth];
+        if (!levelTree) {
+            trees[this.depth] = new Tree(new TreeNode(`${this.type}-${this.pattern}-${out.remainingInputs[0]}`));
+            levelTree = trees[this.depth];
+        }
+        // 1. Iterate out.remainingInputs
+        // 2. Append 
+        out.remainingInputs.forEach((item, i) => {
+            levelTree.root.children.push(new TreeNode(`${this.type}-${this.pattern}-${item}`));
+        });
     }
 
     execute(inputs, states) {
@@ -377,32 +596,55 @@ class Plus {
             moreStates = moreResult.nextStates;
             moreInputs = moreResult.remainingInputs;
         }
-        
-        // Return all accumulated states and inputs
-        return {
+
+        const out = {
+            type: this.type,
             nextStates: nextStates,
             remainingInputs: nextInputs,
             accepted: true // At least one match was found
         };
+
+        this.onTreeDebug(out);
+        
+        // Return all accumulated states and inputs
+        return out;
     }
     
 }
 
 class Group {
-    constructor(node) {
+    constructor(node, depth, pattern) {
+        this.type = 'Group';
+        this.pattern = pattern;
+        this.depth = depth;
+
         this.node = node;
     }
 
-    toString() {
-        return `Group(\n  node: ${this.node.toString()},\n`;
+    toString(short = false) {
+        return `Group(\n  node: ${this.node?.toString(short)},\n`;
     }
 
-    execute(inputs, states) {
+    onTreeDebug(out) {
+        const { trees } = NFA_NODES_CONFIG;
+        let levelTree = trees[this.depth];
+        if (!levelTree) {
+            trees[this.depth] = new Tree(new TreeNode(`${this.type}-${this.pattern}-${out.remainingInputs[0]}`));
+            levelTree = trees[this.depth];
+        }
+        // 1. Iterate out.remainingInputs
+        // 2. Append 
+        out.remainingInputs.forEach((item, i) => {
+            levelTree.root.children.push(new TreeNode(`${this.type}-${this.pattern}-${item}`));
+        });
+    }
+
+    execute(inputs, states, args) {
         let nextStates = [];
         let nextInputs = [];
         
         // Execute the node encapsulated in the group
-        const nodeResult = this.node.execute(inputs, states);
+        const nodeResult = this.node.execute(inputs, states, args);
 
         if (nodeResult.accepted) {
             // If node execution is successful, accumulate the result
@@ -410,16 +652,21 @@ class Group {
             nextInputs = nodeResult.remainingInputs;
         }
 
-        return {
+        const out = {
+            type: this.type,
             nextStates: nextStates,
             remainingInputs: nextInputs,
             accepted: nodeResult.accepted
         };
+
+        this.onTreeDebug(out);
+
+        return out;
     }
 }
 
 class Escape {
-    constructor(node) {
+    constructor(node, depth) {
         this.node = node;
     }
 
@@ -427,6 +674,9 @@ class Escape {
 }
 
 module.exports = {
+    NFA_NODES_CONFIG,
+    enableNodeDebug,
+    disableNodeDebug,
     Symbol,
     Concat,
     Union,

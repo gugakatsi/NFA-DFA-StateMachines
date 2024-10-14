@@ -9,7 +9,7 @@ const tokenMap = {
     '?': 'QUESTION',
     '.': 'DOT',
     '(': 'LPAREN',
-    ')': 'RPAREN'
+    ')': 'RPAREN' 
 }
 
 const precdenceMap = {

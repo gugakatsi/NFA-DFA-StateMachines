@@ -1,0 +1,20 @@
+1. (a?)*b
+2. (a*)*b
+3. $ end 
+4. Question leaves extra space if last element in pattern 
+5. Star does same as #4 gets stuck
+6. რიცა ინფუთები [ '' ] -> შეიძლება არასწორი რეზულტატი მივიღოთ, სწორი -> გავაფუჭოთ
+!!!
+7. ESCAPE-ის ბაგი ვიპოვეთ -> აღმოცნდა Escape Node არც გვაქ გაკეთებული!!!!
+
+
+მთავარი პრობლემები:
+1. ინფუთების პრობლემა / სლაის (ლენ=+)
+2. ციკლები მაგ (ა*)* დროს
+3. რთული დასადებაგებელია 
+
+3. - აიდიეიბი (ციფრი+ტაიფ) + ქოლის ციფრი 
+   - დებაგ ლოგები სწორ ადგილებში
+    - ex: return { type-pattern, nextStates, remainingInputs, accepted }
+    - collect call-stack [ { type, output } ]
+    - execute() cycles -> pre, one, two, final

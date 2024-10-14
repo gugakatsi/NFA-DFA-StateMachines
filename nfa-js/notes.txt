@@ -12,3 +12,8 @@
     - capture groups არის
 3. templateRefs? როგორ გავაკეთოთ?
 4. 
+
+
+Regexp mozilla impl:
+- https://github.com/mozilla/gecko-dev/blob/d0c13bb2a9c3a9ab6f5eb5a23230161928b079d9/js/src/builtin/RegExp.js#L200
+- 

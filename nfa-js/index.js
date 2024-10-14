@@ -16,6 +16,8 @@ const test = (pattern, string) => {
     console.log('meta', meta);
     let res = nfa.execute([ string ], [ nfa.initialState ]);
 
+    console.log('res 1st -> ', pattern, '==', res);
+
     // Carrot and $
     // Carrot and railroad
     let resArr = [ res ];
@@ -25,6 +27,7 @@ const test = (pattern, string) => {
         console.log('rail++');
         res = nfa.execute([ string.slice(railroad) ], [ nfa.initialState ]);
         resArr.push(res);
+        console.log('RES ', railroad, '->', res);
     }
 
     // QuickFix
@@ -40,7 +43,7 @@ const test = (pattern, string) => {
     if (acceptedResArr.length < 1) return false; 
     return acceptedResArr.filter((r, i) => {
         return r.remainingInputs.filter((input, i) => {
-            return input === '' || input.length === 0 ? true : false
+            return (input === '' || input.length === 0 ? true : false) 
         }).length > 0;
     }).length > 0;
 };
