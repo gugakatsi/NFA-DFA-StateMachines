@@ -1,0 +1,14 @@
+1. TopPatterns fuzz testing
+2. Regex gen fuzz testing
+3. Structure testing
+4. TreeDebug and TreeDebug visualize (Vis.js probably?)
+5. Operators: 
+    - \d digit
+    - \s 
+    - \w
+    - [positive group]
+    - [negative group]
+    - \t \n \r
+    - {quantify}
+    - [a-z]
+6. Re-iterate list

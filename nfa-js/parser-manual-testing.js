@@ -21,18 +21,19 @@ const a1 = parser.parse(t1);
 // console.log('a1', a1);
 // console.log('a1 res', a1.execute(s1, a1.initialState));
 
-const p2 = 'a.*a';
-const s2 = 'aadsadsa';
+const p2 = '\\.*d';
+const s2 = '..dsadsa';
 const t2 = tokenizer.tokenize(p2);
 const a2 = parser.parse(t2);
 // console.log('a2 ast => ', a2);
-// console.log('a2 res =>', a2.execute(s2, a2.initialState));
+console.log('a2 res =>', a2.nfa.execute([ s2 ], [ a2.initialState ]));
+console.log('Tree', JSON.stringify(NFA_NODES_CONFIG['trees']));
 
 const p3 = 'colou?r';
 const s3 = 'ab';
 const t3 = tokenizer.tokenize(p3);
 const a3 = parser.parse(t3);
-console.log('ast3', JSON.stringify(a3));
+// console.log('ast3', JSON.stringify(a3));
 // const r = a3.nfa.execute(['color'], [a3.nfa.initialState]);
 
 // FIXME: BUG1
@@ -49,8 +50,8 @@ const t4 = tokenizer.tokenize(p4);
 const a4 = parser.parse(t4);
 // console.log('t4', t4);
 // console.log('ast4', JSON.stringify(a4)); (e|E(p|n)?(0|1|2|3|4|5|6|7|8|9)+)?
-console.log('Test number vlaidation', test('^(p|n)?((0|1|2|3|4|5|6|7|8|9)+)?(d?(0|1|2|3|4|5|6|7|8|9)*)?((e|E)(p|n)?(0|1|2|3|4|5|6|7|8|9)+)?$', 'nd9'));
-console.log('tree', JSON.stringify(NFA_NODES_CONFIG['trees']));
+// console.log('Test number vlaidation', test('^(p|n)?((0|1|2|3|4|5|6|7|8|9)+)?(d?(0|1|2|3|4|5|6|7|8|9)*)?((e|E)(p|n)?(0|1|2|3|4|5|6|7|8|9)+)?$', 'nd9'));
+// console.log('tree', JSON.stringify(NFA_NODES_CONFIG['trees']));
 // console.log('Log test', test('^(0|1|2|3|4|5|6|7|8|9)+((e|E)(p|n)?(0|1|2|3|4|5|6|7|8|9)+)?$', '12'));
 
 // const realRegex = /^(p|n)?(0|1|2|3|4|5|6|7|8|9)+(d?(0|1|2|3|4|5|6|7|8|9)*)?((e|E)(p|n)?(0|1|2|3|4|5|6|7|8|9)+)?$/
@@ -83,4 +84,4 @@ const runNumberTestCases = (cases) => {
     console.log('Valid cases Failed', failed, 'from', cases.length, 'failed', failedArr, 'not-failed', notFailedArr);
 };
 
-runNumberTestCases(numberValidTestCases);
+// runNumberTestCases(numberValidTestCases);

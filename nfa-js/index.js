@@ -13,10 +13,10 @@ const test = (pattern, string) => {
     // TODO just execute nfa return true if any states in Fstate
     const tokens = tokenizer.tokenize(pattern);
     const { nfa, meta } = parser.parse(tokens);
-    console.log('meta', meta);
+    // console.log('meta', meta);
     let res = nfa.execute([ string ], [ nfa.initialState ]);
 
-    console.log('res 1st -> ', pattern, '==', res);
+    // console.log('res 1st -> ', pattern, '==', res);
 
     // Carrot and $
     // Carrot and railroad
@@ -24,10 +24,10 @@ const test = (pattern, string) => {
     let railroad = meta.start ? string.length : 0; // disable if meta.start
     while (railroad < string.length) { // FIXME -> after implement groups feature (in match api)
         railroad++;
-        console.log('rail++');
+        // console.log('rail++');
         res = nfa.execute([ string.slice(railroad) ], [ nfa.initialState ]);
         resArr.push(res);
-        console.log('RES ', railroad, '->', res);
+        // console.log('RES ', railroad, '->', res);
     }
 
     // QuickFix

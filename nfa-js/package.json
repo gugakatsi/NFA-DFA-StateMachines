@@ -1,0 +1,25 @@
+{
+  "name": "nfa-toy-js",
+  "version": "1.0.0",
+  "description": "regex implemented using nfa-s, toy regex, but supports many things",
+  "main": "index.js",
+  "directories": {
+    "test": "jest",
+    "test:watch": "jest --watch"
+  },
+  "scripts": {
+    "test": "test"
+  },
+  "keywords": [
+    "nfa",
+    "regex",
+    "dfa",
+    "automata"
+  ],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "fast-check": "^3.22.0",
+    "jest": "^29.7.0"
+  }
+}
