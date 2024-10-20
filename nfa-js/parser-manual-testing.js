@@ -86,4 +86,4 @@ const runNumberTestCases = (cases) => {
 
 // runNumberTestCases(numberValidTestCases);
 
-console.log('From C test', test('(^!|^!)', '!'));
+console.log('From C test', test('(a|b)', 'a'));

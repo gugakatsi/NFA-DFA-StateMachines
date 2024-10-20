@@ -1,3 +1,7 @@
+// მიზნები
+// - პრაქტირული სტრეს ტესტი
+// - ჩვენება რო მაიც შეუძლია და ჩავაშენო იქნებ პროექტში
+
 const { test } = require('../index');
 const { isAlphaNumeric, isLetter } = require('./test-utils');
 
