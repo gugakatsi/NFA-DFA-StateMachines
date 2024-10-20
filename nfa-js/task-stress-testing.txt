@@ -1,0 +1,2 @@
+1. Regex valid way to validate urls?
+2. 

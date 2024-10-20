@@ -27,7 +27,7 @@ const test = (pattern, string) => {
         // console.log('rail++');
         res = nfa.execute([ string.slice(railroad) ], [ nfa.initialState ]);
         resArr.push(res);
-        // console.log('RES ', railroad, '->', res);
+        // console.log('RES ', railroad, '=>', res);
     }
 
     // QuickFix

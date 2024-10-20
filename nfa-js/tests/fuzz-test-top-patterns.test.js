@@ -6,7 +6,8 @@ const {
   hexPattern,
   urlPattern,
   emailPattern,
-  numberPattern
+  numberPattern,
+  isAlphaNumericPattern
 } = require('./fuzz-testing-top-patterns');
 
 // Config
@@ -164,45 +165,171 @@ describe('Email pattern', () => {
   });
 });
 
+const validUrlGenerator = fc.stringMatching(
+  /^(http|https)\:\/\/(www\.)?((a|b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|q|r|s|t|u|v|w|x|y|z|0|1|2|3|4|5|6|7|8|9)+)\.(com|org|net)$/
+);
+
+const invalidUrlGenerator = fc.oneof(
+  fc.constantFrom( // Missing scheme
+    'example.com',
+    'www.example.com',
+    '//example.com',
+    'example'
+  ),
+  fc.stringOf(fc.char().filter(c => c !== '/')).map(s => `http://${s}`), // Missing slash after the scheme
+  fc.constantFrom( // Invalid characters in the domain
+    'http://exa$mple.com',
+    'http://example..com',
+    'http://example/com',
+    'http://exa mple.com'
+  ),
+  fc.stringOf(fc.char().filter(c => c !== '.')).map(domain => `http://${domain}`), // Missing dot in domain
+  fc.constantFrom( // Invalid top-level domain
+    'http://example.c0m',
+    'http://example.toolongtlddddddddd',
+    'http://example..com'
+  ),
+  fc.constantFrom( // Invalid path structure
+    'http://example.com//path',
+    'http://example.com/ path',
+    'http://example.com/path?query with spaces'
+  ),
+  fc.constantFrom( // Missing domain
+    'http://.com',
+    'http://'
+  )
+);
+
 describe('Url Pattern', () => {
-  // string text always contains itself
   it('should always match urls', () => {
     fc.assert(
-      fc.property(fc.string(), (text) => {
-        return contains(text, text);
+      fc.property(validUrlGenerator, (url) => {
+        const matches = test(urlPattern, url);
+        expect(matches).toBe(true);
       }),
+      {
+        numRuns: 150,
+      }
     );
   });
 
-  // string a + b + c always contains b, whatever the values of a, b and c
   it('should always fail to match urls', () => {
     fc.assert(
-      fc.property(fc.string(), fc.string(), fc.string(), (a, b, c) => {
+      fc.property(invalidUrlGenerator, (invalidUrl) => {
         // Alternatively: no return statement and direct usage of expect or assert
-        return contains(a + b + c, b);
+        const matches = test(urlPattern, invalidUrl);
+        expect(matches).toBe(false);
       }),
+      {
+        numRuns: 150,
+      }
     );
   });
 });
 
-describe('URL pattern', () => {});
+const alphaNumericGenerator = fc.stringMatching(
+  /^[a-zA-Z0-9]+$/
+);
+const invalidAlphaNumericGenerator = fc.oneof(
+  // Generate strings with special characters
+  fc.stringOf(fc.char().filter(c => !/[a-zA-Z0-9]/.test(c)), { minLength: 1 }),
 
-describe('isAlphaNumeric pattern', () => {});
+  // Generate strings with spaces or other invalid patterns mixed with alphanumeric
+  fc.stringOf(fc.char()).filter(str => /[^a-zA-Z0-9]/.test(str)),
 
-describe('passwordStrength pattern', () => {});
+  // Generate empty string
+  fc.constant('')
+);
+
+describe('isAlphaNumeric pattern', () => {
+  it('should always match alphanums', () => {
+    fc.assert(
+      fc.property(alphaNumericGenerator, (alphanumeric) => {
+        const matches = test(isAlphaNumericPattern, alphanumeric);
+        expect(matches).toBe(true);
+      }),
+      {
+        numRuns: 150,
+      }
+    );
+  });
+
+  it('should always fail to match not-valid alphanums', () => {
+    fc.assert(
+      fc.property(invalidAlphaNumericGenerator, (invalidAlphaNum) => {
+        // Alternatively: no return statement and direct usage of expect or assert
+        const matches = test(isAlphaNumericPattern, invalidAlphaNum);
+        expect(matches).toBe(false);
+      }),
+      {
+        numRuns: 150,
+      }
+    );
+  });
+});
+
+const strongPasswordGenerator = fc.stringMatching(
+  /^(.*[A-Z].*)(.*[a-z].*)(.*[0-9].*)(.*[\!@\#\$\%\^\&\*].*){8,}$/
+);
+
+const weakPasswordGenerator = {};
+
+describe('passwordStrength pattern', () => {
+
+});
+
+const usernameGenerator = fc.stringMatching(
+  /^[a-z0-9_-]{3,16}$/
+);
+const invalidUsernameGenerator = {};
 
 describe('username pattern', () => {});
 
+const dateGenerator = fc.stringMatching(
+  /^(?:(?:31(\/|-|\.)(?:0?[13578]|1[02]))\1|(?:(?:29|30)(\/|-|\.)(?:0?[1,3-9]|1[0-2])\2))(?:(?:1[6-9]|[2-9]\d)?\d{2})$|^(?:29(\/|-|\.)0?2\3(?:(?:(?:1[6-9]|[2-9]\d)?(?:0[48]|[2468][048]|[13579][26])|(?:(?:16|[2468][048]|[3579][26])00))))$|^(?:0?[1-9]|1\d|2[0-8])(\/|-|\.)(?:(?:0?[1-9])|(?:1[0-2]))\4(?:(?:1[6-9]|[2-9]\d)?\d{2})$/
+);
+const invalidDateGenerator = {};
+
 describe('date pattern', () => {});
+
+const htmlTagGenerator = fc.stringMatching(
+  /<\/?[\w\s]*>|<.+[\W]>/
+);
+const invalidHtmlTagGenerator = {};
 
 describe('htmlTags pattern', () => {});
 
+const jsHandlerGenerator = fc.stringMatching(
+  /\bon\w+=\S+(?=.*>)/
+);
+const invalidJsHandlerGenerator = {};
+
 describe('jsHandler pattern', () => {});
+
+const dupStrGenerator = fc.stringMatching(
+  /(\b\w+\b)(?=.*\b\1\b)/
+);
+const notDupStrGenerator = {};
 
 describe('dupInStr pattern', () => {});
 
+const mitosisArgsGenerator = fc.stringMatching(
+  /^\s*(\(\s*(\{.*\})\s*\)|\(\s*(.*)\))\s*=>/
+);
+const invalidMitosisArgsGenerator = {};
+
 describe('mitosisArgs pattern', () => {});
 
+const mitosisBodyGenerator = fc.stringMatching(
+  /=>\s*(\(\s*(\{.*\})\s*\)|\{([\s\S]*)\}|([\s\S]*))\s*$/
+);
+const invalidMitosisBodyGenerator = {};
+
 describe('mitosisBodyRes pattern', () => {});
+
+const mitosisReturnGenerator = fc.stringMatching(
+  /return(\s+|[\(;\{\n\[])/
+);
+const invalidMitosisReturnGenerator = {};
 
 describe('mitosisReturn pattern', () => {});
