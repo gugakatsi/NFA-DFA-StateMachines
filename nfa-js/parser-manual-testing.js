@@ -23,11 +23,11 @@ const a1 = parser.parse(t1);
 
 const p2 = '\\.*d';
 const s2 = '..dsadsa';
-const t2 = tokenizer.tokenize(p2);
-const a2 = parser.parse(t2);
-// console.log('a2 ast => ', a2);
-console.log('a2 res =>', a2.nfa.execute([ s2 ], [ a2.initialState ]));
-console.log('Tree', JSON.stringify(NFA_NODES_CONFIG['trees']));
+// const t2 = tokenizer.tokenize(p2);
+// const a2 = parser.parse(t2);
+// // console.log('a2 ast => ', a2);
+// console.log('a2 res =>', a2.nfa.execute([ s2 ], [ a2.initialState ]));
+// console.log('Tree', JSON.stringify(NFA_NODES_CONFIG['trees']));
 
 const p3 = 'colou?r';
 const s3 = 'ab';
@@ -86,4 +86,9 @@ const runNumberTestCases = (cases) => {
 
 // runNumberTestCases(numberValidTestCases);
 
-console.log('From C test', test('(a|b)', 'a'));
+// console.log('From C test', test('(a|b)', 'a'));
+
+const tokens = tokenizer.tokenize('.*(x|o)*');
+const ast9 = parser.parse(tokens);
+ast9.nfa.execute([ 'souxy' ], [ ast9.nfa.initialState ]);
+console.log('Tree', JSON.stringify(NFA_NODES_CONFIG['trees']));

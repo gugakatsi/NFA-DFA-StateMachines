@@ -55,6 +55,10 @@ class Symbol {
         return `Symbol(${this.symbol})`;
     }
 
+    toSkeletonObj() {
+        return { type: 'Symbol' }
+    }
+
     // onDebug(inputs, finalOutput) {
     //     if (!NFA_NODES_CONFIG['collectStack']) return;
     //     NFA_NODES_CONFIG['callstack'].push({
@@ -170,6 +174,14 @@ class Concat extends NodeUtils {
     toString(short = false) {
         return `Concat(\n  Left: ${this.left?.toString(short)},\n  Right: ${this.right?.toString(short)},\n  ${short ? '' : 'Transitions:'} ${short ? '' : JSON.stringify(this.transitions)}`;
     }
+
+    toSkeletonObj() {
+        return { 
+            type: 'Concat', 
+            right: this.right?.toSkeletonObj(), 
+            left: this.left?.toSkeletonObj() 
+        };
+    }
     
     onTreeDebug(out) {
         const { trees } = NFA_NODES_CONFIG;
@@ -233,7 +245,7 @@ class Concat extends NodeUtils {
         }
 
         const out = {
-            pattern: this.pattern,
+            // pattern: this.pattern,
             type: this.type,
             nextStates: nextStates,
             remainingInputs: nextInputs,
@@ -269,6 +281,14 @@ class Union  extends NodeUtils {
 
     toString(short = false) {
         return `Union(\n  Left: ${this.left?.toString(short)},\n  Right: ${this.right?.toString(short)},\n  Transitions: ${!short ?? JSON.stringify(this.transitions)}\n)`;
+    }
+
+    toSkeletonObj() {
+        return { 
+            type: 'Union',
+            right: this.right?.toSkeletonObj(), 
+            left: this.left?.toSkeletonObj() 
+        }
     }
 
     onTreeDebug(out) {
@@ -343,6 +363,13 @@ class Star extends NodeUtils {
 
     toString(short = false) {
         return `Star(\n  node: ${this.node?.toString(short)},\n  Transitions: ${!short ?? JSON.stringify(this.transitions)}\n)`;
+    }
+
+    toSkeletonObj() {
+        return {
+            type: 'Star',
+            node: this.node?.toSkeletonObj(),
+        }
     }
 
     onTreeDebug(out) {
@@ -423,6 +450,13 @@ class Question {
         return `Question(\n  node: ${this.node?.toString()},\n  Transitions: ${JSON.stringify(this.transitions)}\n)`;
     }
 
+    toSkeletonObj() {
+        return {
+            type: 'Question',
+            node: this.node?.toSkeletonObj(),
+        }
+    }
+
     onTreeDebug(out) {
         const { trees } = NFA_NODES_CONFIG;
         let levelTree = trees[this.depth];
@@ -487,6 +521,12 @@ class Dot {
         return `DOT\n`;
     }
 
+    toSkeletonObj() {
+        return {
+            type: 'Dot',
+        }
+    }
+
     onTreeDebug(out) {
         const { trees } = NFA_NODES_CONFIG;
         let levelTree = trees[this.depth];
@@ -543,6 +583,13 @@ class Plus {
 
     toString(short) {
         return `Plus(\n  node: ${this.node?.toString(short)},\n  Transitions: ${!short ?? JSON.stringify(this.transitions)}\n)`;
+    }
+
+    toSkeletonObj() {
+        return {
+            type: 'Plus',
+            node: this.node?.toSkeletonObj(),
+        }
     }
 
     onTreeDebug(out) {
@@ -623,6 +670,13 @@ class Group {
 
     toString(short = false) {
         return `Group(\n  node: ${this.node?.toString(short)},\n`;
+    }
+
+    toSkeletonObj() {
+        return {
+            type: 'Group',
+            node: this.node?.toSkeletonObj(),
+        }
     }
 
     onTreeDebug(out) {

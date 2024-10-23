@@ -191,7 +191,7 @@ class Parser {
         ) {
             this.meta['end'] = true;
         } else {
-            throw Error(`Unknown token ${this.tokens[this.pos]}`);
+            throw Error(`Unknown token ${this.tokens[this.pos - 1]}`);
         }
         
     }

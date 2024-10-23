@@ -171,7 +171,24 @@ const isUnicodeChar = (char) => {
     return codePoint >= 0 && codePoint <= 0x10FFFF; // Valid range for Unicode
 };
 
+const getCharFromNegativeGroup = (ngroupPattern) => {
+    // Ensure ngroupPattern is in the format of [^abc]
+    if (!/^[\^\[]/.test(ngroupPattern)) {
+      throw new Error('Invalid negative group pattern');
+    }
+  
+    // Extract characters inside the negative group
+    const chars = ngroupPattern.slice(2, -1); // Remove the opening [^ and the closing ]
+    
+    // Split the characters into an array
+    const charArray = chars.split('');
+  
+    // Return the characters array
+    return charArray;
+};
+
 module.exports = {
+    getCharFromNegativeGroup,
     isPrintableChar,
     isUnicodeChar,
     regexToCharArray,
