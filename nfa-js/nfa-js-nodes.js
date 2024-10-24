@@ -17,7 +17,15 @@ const disableNodeDebug = () => {
 }
 
 class NodeUtils {
-    constructor() {}
+    constructor(treeNode, parentTreeNode, linkedList) {
+        this.treeNode = treeNode;
+        this.parentTreeNode = parentTreeNode;
+        this.linkedList = linkedList;
+    }
+
+    makeLL(nfaNode) {}
+
+    feedLL(output) {}
 
     mergeTransitions(left, right) {
         if (!left || !right) return {};
@@ -37,7 +45,7 @@ class NodeUtils {
     };
 }
 
-class Symbol {
+class Symbol extends NodeUtils {
     constructor(symbol, depth, pattern) {
         this.type = 'Symbol';
         this.pattern = pattern;
@@ -429,7 +437,7 @@ class Star extends NodeUtils {
     }
 }
 
-class Question {
+class Question extends NodeUtils {
     constructor(node, depth, pattern) {
         this.type = 'Question';
         this.pattern = pattern;
@@ -506,7 +514,7 @@ class Question {
     }
 }
 
-class Dot {
+class Dot extends NodeUtils {
     constructor(depth) {
         this.type = 'Dot';
         this.pattern = 'dot';
@@ -565,7 +573,7 @@ class Dot {
     }
 }
 
-class Plus {
+class Plus extends NodeUtils {
     constructor(node, depth, pattern) {
         this.type = 'plus';
         this.pattern = pattern;
@@ -659,7 +667,7 @@ class Plus {
     
 }
 
-class Group {
+class Group  extends NodeUtils {
     constructor(node, depth, pattern) {
         this.type = 'Group';
         this.pattern = pattern;

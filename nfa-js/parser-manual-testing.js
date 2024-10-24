@@ -88,7 +88,7 @@ const runNumberTestCases = (cases) => {
 
 // console.log('From C test', test('(a|b)', 'a'));
 
-const tokens = tokenizer.tokenize('.*(x|o)*');
+const tokens = tokenizer.tokenize('^.*(x|o)+$');
 const ast9 = parser.parse(tokens);
 ast9.nfa.execute([ 'souxy' ], [ ast9.nfa.initialState ]);
 console.log('Tree', JSON.stringify(NFA_NODES_CONFIG['trees']));
