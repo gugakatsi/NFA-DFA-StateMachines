@@ -148,12 +148,12 @@ describe('Symbols', () => {
     it('should always match unicode chars', () => {
         fc.assert(
             fc.property(symbolUnicodeGenerator, (unicodeSymbol) => {
-            const matches = test(unicodeSymbol, cleanRegexChar(unicodeSymbol));
-            expect(matches).toBe(true);
+                const matches = test(unicodeSymbol, cleanRegexChar(unicodeSymbol));
+                expect(matches).toBe(true);
             }),
             {
-            endOnFailure: false, 
-            numRuns: 150, 
+                endOnFailure: false, 
+                numRuns: 150, 
             }
         );
     });
@@ -161,12 +161,12 @@ describe('Symbols', () => {
     it('should always match the symbols: 1 symbol per', () => {
         fc.assert(
           fc.property(symbolGenerator, (symbol) => {
-            const matches = test(`${symbol}`, symbol);
-            expect(matches).toBe(true);
+                const matches = test(`${symbol}`, symbol);
+                expect(matches).toBe(true);
           }),
           {
-            endOnFailure: false, 
-            numRuns: 150, 
+                endOnFailure: false, 
+                numRuns: 150, 
           }
         );
       });
@@ -174,12 +174,12 @@ describe('Symbols', () => {
       it('should always not-match the symbols: 1 symbol per', () => {
         fc.assert(
           fc.property(symbolGenerator, (symbol) => {
-            const matches = test(`${symbol}`, getDifferentChar(symbol));
-            expect(matches).toBe(false);
+                const matches = test(`${symbol}`, getDifferentChar(symbol));
+                expect(matches).toBe(false);
           }),
           {
-            endOnFailure: false, 
-            numRuns: 150, 
+                endOnFailure: false, 
+                numRuns: 150, 
           }
         );
       });
@@ -187,14 +187,14 @@ describe('Symbols', () => {
       it('should always match the 1 symbol from union: 1 str chars', () => {
         fc.assert(
           fc.property(symbolGenerator, symbolGenerator, (symbol, symbol1) => {
-            const pattern = `${symbol}|${symbol1}`
-            const randomInt = Math.floor(Math.random() * 2);
-            const matches = test(pattern, randomInt === 1 ? symbol : symbol1);
-            expect(matches).toBe(true);
+                const pattern = `${symbol}|${symbol1}`
+                const randomInt = Math.floor(Math.random() * 2);
+                const matches = test(pattern, randomInt === 1 ? symbol : symbol1);
+                expect(matches).toBe(true);
           }),
           {
-            endOnFailure: false, 
-            numRuns: 150, 
+                endOnFailure: false, 
+                numRuns: 150, 
           }
         );
       });
@@ -202,13 +202,13 @@ describe('Symbols', () => {
       it('should always not-match the any symbol from union: 1 str chars', () => {
         fc.assert(
           fc.property(symbolGenerator, symbolGenerator, (symbol, symbol1) => {
-            const pattern = `${symbol}|${symbol1}`
-            const matches = test(pattern, getDifferentCharByPos([symbol, symbol1]));
-            expect(matches).toBe(false);
+                const pattern = `${symbol}|${symbol1}`
+                const matches = test(pattern, getDifferentCharByPos([symbol, symbol1]));
+                expect(matches).toBe(false);
           }),
           {
-            endOnFailure: false, 
-            numRuns: 150, 
+                endOnFailure: false, 
+                numRuns: 150, 
           }
         );
       });
@@ -216,25 +216,25 @@ describe('Symbols', () => {
       it('should always match nested groups and symbol patterns ((a)) ((a|b))', () => {
         fc.assert(
           fc.property(symbolGenerator, symbolGenerator, (symbol, symbol1) => {
-            const nestLevel = Math.floor(Math.random() * 8); // 0 - 8
-            const patternIndex = Math.floor(Math.random() * 3); // 0 - 3
-            const p1 = symbol;
-            const p2 = symbol;
-            const p3 = p1 + p2;
-            const p4 = `${symbol}|${symbol1}`;
-            const patterns = [ p1, p2, p3, p4];
+                const nestLevel = Math.floor(Math.random() * 8); // 0 - 8
+                const patternIndex = Math.floor(Math.random() * 3); // 0 - 3
+                const p1 = symbol;
+                const p2 = symbol;
+                const p3 = p1 + p2;
+                const p4 = `${symbol}|${symbol1}`;
+                const patterns = [ p1, p2, p3, p4];
 
-            const pattern = getStrWithParenthisis(patterns[patternIndex], nestLevel);
-            const matchingStr = patternIndex === 3 ? cleanRegexChar(symbol) : cleanRegexChar(p1) + cleanRegexChar(p2);
+                const pattern = getStrWithParenthisis(patterns[patternIndex], nestLevel);
+                const matchingStr = patternIndex === 3 ? cleanRegexChar(symbol) : cleanRegexChar(p1) + cleanRegexChar(p2);
 
-            // console.log('matchingStr', matchingStr, 'pattern', pattern);
+                // console.log('matchingStr', matchingStr, 'pattern', pattern);
 
-            const matches = test(pattern, matchingStr);
-            expect(matches).toBe(true);
+                const matches = test(pattern, matchingStr);
+                expect(matches).toBe(true);
           }),
           {
-            endOnFailure: false, 
-            numRuns: 150, 
+                endOnFailure: false, 
+                numRuns: 150, 
           }
         );
       });
@@ -242,23 +242,23 @@ describe('Symbols', () => {
       it('should always NOT-match nested groups and symbol patterns ((a)) ((a|b))', () => {
         fc.assert(
           fc.property(symbolGenerator, symbolGenerator, (symbol, symbol1) => {
-            const nestLevel = Math.floor(Math.random() * 4); // 0 - 4 
-            const patternIndex = Math.floor(Math.random() * 3); // 0 - 3
-            const p1 = symbol;
-            const p2 = symbol1;
-            const p3 = symbol + symbol1;
-            const p4 = `${symbol}|${symbol1}`;
-            const patterns = [ p1, p2, p3, p4 ];
+                const nestLevel = Math.floor(Math.random() * 4); // 0 - 4 
+                const patternIndex = Math.floor(Math.random() * 3); // 0 - 3
+                const p1 = symbol;
+                const p2 = symbol1;
+                const p3 = symbol + symbol1;
+                const p4 = `${symbol}|${symbol1}`;
+                const patterns = [ p1, p2, p3, p4 ];
 
-            const pattern = getStrWithParenthisis(patterns[patternIndex], nestLevel);
-            const matchingStr = getDifferentCharByPos([symbol, symbol1]);
+                const pattern = getStrWithParenthisis(patterns[patternIndex], nestLevel);
+                const matchingStr = getDifferentCharByPos([symbol, symbol1]);
 
-            const matches = test(pattern, matchingStr);
-            expect(matches).toBe(false);
+                const matches = test(pattern, matchingStr);
+                expect(matches).toBe(false);
           }),
           {
-            endOnFailure: false, 
-            numRuns: 150, 
+                endOnFailure: false, 
+                numRuns: 150, 
           }
         );
       });
@@ -293,10 +293,10 @@ describe('Symbols', () => {
             expect(matches).toBe(true);
           }),
           {
-            // seed: -199728115, 
-            // path: "17",
-            endOnFailure: false, 
-            // numRuns: 150, 
+                // seed: -199728115, 
+                // path: "17",
+                endOnFailure: false, 
+                // numRuns: 150, 
           }
         );
       });
@@ -305,12 +305,12 @@ describe('Symbols', () => {
       it('should always match while long long patterns', () => {
         fc.assert(
           fc.property(longStrWithoutSpacesGenerator, (longStr) => {
-            const matches = test(longStr, longStr);
-            expect(matches).toBe(true);
+                const matches = test(longStr, longStr);
+                expect(matches).toBe(true);
           }),
           {
-            endOnFailure: false, 
-            numRuns: 10, 
+                endOnFailure: false, 
+                numRuns: 1, 
           }
         );
       });

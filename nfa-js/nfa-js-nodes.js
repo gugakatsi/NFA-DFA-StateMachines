@@ -47,6 +47,7 @@ class NodeUtils {
 
 class Symbol extends NodeUtils {
     constructor(symbol, depth, pattern) {
+        super();
         this.type = 'Symbol';
         this.pattern = pattern;
         this.depth = depth;
@@ -107,20 +108,6 @@ class Symbol extends NodeUtils {
     //     console.log(message);
     // }
 
-    onTreeDebug(out) {
-        const { trees } = NFA_NODES_CONFIG;
-        let levelTree = trees[this.depth];
-        if (!levelTree) {
-            trees[this.depth] = new Tree(new TreeNode(`${this.type}-${this.pattern}-${out.remainingInputs[0]}`));
-            levelTree = trees[this.depth];
-        }
-        // 1. Iterate out.remainingInputs
-        // 2. Append 
-        out.remainingInputs.forEach((item, i) => {
-            levelTree.root.children.push(new TreeNode(`${this.type}-${this.pattern}-${item}`));
-        });
-    }
-
     // TODO: COLLECT DEBUG INPUTS IN EXEC?
     // TODO: FIND EACH PARENT -> append in that level tree  
     execute(inputs, states) {
@@ -153,15 +140,13 @@ class Symbol extends NodeUtils {
             accepted: nextStates.length > 0
         };
 
-        this.onTreeDebug(out);
-
         return out;
     }
 }
 
 class Concat extends NodeUtils {
     constructor(left, right, depth, pattern) {
-        super(left, right);
+        super();
         this.type = 'Concat';
         this.pattern = pattern;
         this.depth = depth;
@@ -189,20 +174,6 @@ class Concat extends NodeUtils {
             right: this.right?.toSkeletonObj(), 
             left: this.left?.toSkeletonObj() 
         };
-    }
-    
-    onTreeDebug(out) {
-        const { trees } = NFA_NODES_CONFIG;
-        let levelTree = trees[this.depth];
-        if (!levelTree) {
-            trees[this.depth] = new Tree(new TreeNode(`${this.type}-${this.pattern}-${out.remainingInputs[0]}`));
-            levelTree = trees[this.depth];
-        }
-        // 1. Iterate out.remainingInputs
-        // 2. Append 
-        out.remainingInputs.forEach((item, i) => {
-            levelTree.root.children.push(new TreeNode(`${this.type}-${this.pattern}-${item}`));
-        });
     }
 
     execute(inputs, states) {
@@ -260,15 +231,13 @@ class Concat extends NodeUtils {
             accepted: nextStates.length > 0
         };
         
-        this.onTreeDebug(out);
-
         return out;
     }
 }
 
 class Union  extends NodeUtils {
     constructor(left, right, depth, pattern) {
-        super(left, right);
+        super();
         this.type = 'Union';
         this.pattern = pattern;
         this.depth = depth;
@@ -297,20 +266,6 @@ class Union  extends NodeUtils {
             right: this.right?.toSkeletonObj(), 
             left: this.left?.toSkeletonObj() 
         }
-    }
-
-    onTreeDebug(out) {
-        const { trees } = NFA_NODES_CONFIG;
-        let levelTree = trees[this.depth];
-        if (!levelTree) {
-            trees[this.depth] = new Tree(new TreeNode(`${this.type}-${this.pattern}-${out.remainingInputs[0]}`));
-            levelTree = trees[this.depth];
-        }
-        // 1. Iterate out.remainingInputs
-        // 2. Append 
-        out.remainingInputs.forEach((item, i) => {
-            levelTree.root.children.push(new TreeNode(`${this.type}-${this.pattern}-${item}`));
-        });
     }
 
     execute(inputs, states) {
@@ -343,8 +298,6 @@ class Union  extends NodeUtils {
             remainingInputs: nextInputs,
             accepted: nextStates.length > 0,
         };
-
-        this.onTreeDebug(out);
         
         // If neither NFA accepts, return failure
         return out;
@@ -378,20 +331,6 @@ class Star extends NodeUtils {
             type: 'Star',
             node: this.node?.toSkeletonObj(),
         }
-    }
-
-    onTreeDebug(out) {
-        const { trees } = NFA_NODES_CONFIG;
-        let levelTree = trees[this.depth];
-        if (!levelTree) {
-            trees[this.depth] = new Tree(new TreeNode(`${this.type}-${this.pattern}-${out.remainingInputs[0]}`));
-            levelTree = trees[this.depth];
-        }
-        // 1. Iterate out.remainingInputs
-        // 2. Append 
-        out.remainingInputs.forEach((item, i) => {
-            levelTree.root.children.push(new TreeNode(`${this.type}-${this.pattern}-${item}`));
-        });
     }
 
     // FIXME merging issue in nextStates? if its (a*)*
@@ -431,14 +370,13 @@ class Star extends NodeUtils {
             accepted: nextStates.length > 0,
         };
 
-        this.onTreeDebug(out);
-
         return out;
     }
 }
 
 class Question extends NodeUtils {
     constructor(node, depth, pattern) {
+        super();
         this.type = 'Question';
         this.pattern = pattern;
         this.depth = depth;
@@ -463,20 +401,6 @@ class Question extends NodeUtils {
             type: 'Question',
             node: this.node?.toSkeletonObj(),
         }
-    }
-
-    onTreeDebug(out) {
-        const { trees } = NFA_NODES_CONFIG;
-        let levelTree = trees[this.depth];
-        if (!levelTree) {
-            trees[this.depth] = new Tree(new TreeNode(`${this.type}-${this.pattern}-${out.remainingInputs[0]}`));
-            levelTree = trees[this.depth];
-        }
-        // 1. Iterate out.remainingInputs
-        // 2. Append 
-        out.remainingInputs.forEach((item, i) => {
-            levelTree.root.children.push(new TreeNode(`${this.type}-${this.pattern}-${item}`));
-        });
     }
 
     execute(inputs, states) {
@@ -507,8 +431,6 @@ class Question extends NodeUtils {
             accepted: true, // Zero occurrences still accepted
         };
 
-        this.onTreeDebug(out);
-
         // If node doesn't match, still accept (zero occurrences)
         return out;
     }
@@ -516,6 +438,7 @@ class Question extends NodeUtils {
 
 class Dot extends NodeUtils {
     constructor(depth) {
+        super();
         this.type = 'Dot';
         this.pattern = 'dot';
         this.depth = depth;
@@ -535,20 +458,6 @@ class Dot extends NodeUtils {
         }
     }
 
-    onTreeDebug(out) {
-        const { trees } = NFA_NODES_CONFIG;
-        let levelTree = trees[this.depth];
-        if (!levelTree) {
-            trees[this.depth] = new Tree(new TreeNode(`${this.type}-${this.pattern}-${out.remainingInputs[0]}`));
-            levelTree = trees[this.depth];
-        }
-        // 1. Iterate out.remainingInputs
-        // 2. Append 
-        out.remainingInputs.forEach((item, i) => {
-            levelTree.root.children.push(new TreeNode(`${this.type}-${this.pattern}-${item}`));
-        });
-    }
-
     execute(inputs, states) {
         // Check if there is input available to match
         const nextStates = [];
@@ -566,8 +475,6 @@ class Dot extends NodeUtils {
             remainingInputs: nextInputs, // Remove the matched character from input
             accepted: nextStates.length > 0 // Accept the match
         };
-
-        this.onTreeDebug(out);
         
         return out;
     }
@@ -575,6 +482,7 @@ class Dot extends NodeUtils {
 
 class Plus extends NodeUtils {
     constructor(node, depth, pattern) {
+        super();
         this.type = 'plus';
         this.pattern = pattern;
         this.depth = depth;
@@ -598,20 +506,6 @@ class Plus extends NodeUtils {
             type: 'Plus',
             node: this.node?.toSkeletonObj(),
         }
-    }
-
-    onTreeDebug(out) {
-        const { trees } = NFA_NODES_CONFIG;
-        let levelTree = trees[this.depth];
-        if (!levelTree) {
-            trees[this.depth] = new Tree(new TreeNode(`${this.type}-${this.pattern}-${out.remainingInputs[0]}`));
-            levelTree = trees[this.depth];
-        }
-        // 1. Iterate out.remainingInputs
-        // 2. Append 
-        out.remainingInputs.forEach((item, i) => {
-            levelTree.root.children.push(new TreeNode(`${this.type}-${this.pattern}-${item}`));
-        });
     }
 
     execute(inputs, states) {
@@ -658,8 +552,6 @@ class Plus extends NodeUtils {
             remainingInputs: nextInputs,
             accepted: true // At least one match was found
         };
-
-        this.onTreeDebug(out);
         
         // Return all accumulated states and inputs
         return out;
@@ -669,6 +561,7 @@ class Plus extends NodeUtils {
 
 class Group  extends NodeUtils {
     constructor(node, depth, pattern) {
+        super();
         this.type = 'Group';
         this.pattern = pattern;
         this.depth = depth;
@@ -685,20 +578,6 @@ class Group  extends NodeUtils {
             type: 'Group',
             node: this.node?.toSkeletonObj(),
         }
-    }
-
-    onTreeDebug(out) {
-        const { trees } = NFA_NODES_CONFIG;
-        let levelTree = trees[this.depth];
-        if (!levelTree) {
-            trees[this.depth] = new Tree(new TreeNode(`${this.type}-${this.pattern}-${out.remainingInputs[0]}`));
-            levelTree = trees[this.depth];
-        }
-        // 1. Iterate out.remainingInputs
-        // 2. Append 
-        out.remainingInputs.forEach((item, i) => {
-            levelTree.root.children.push(new TreeNode(`${this.type}-${this.pattern}-${item}`));
-        });
     }
 
     execute(inputs, states, args) {
@@ -720,8 +599,6 @@ class Group  extends NodeUtils {
             remainingInputs: nextInputs,
             accepted: nodeResult.accepted
         };
-
-        this.onTreeDebug(out);
 
         return out;
     }

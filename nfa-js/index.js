@@ -58,7 +58,7 @@ const test = (pattern, string) => {
             [2]	"Jumps"
             index	4
             indices	[[4, 25], [10, 15], [20, 25]]
-            groups: { color: [10, 15 ]}
+            groups: { color: [10, 15] }
             input	"The Quick Brown Fox Jumps Over The Lazy Dog"
             groups	{ color: "brown" }
     }
