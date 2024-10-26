@@ -1,4 +1,5 @@
 module.exports = {
+  watchman: false,
   testEnvironment: 'node', // or 'jsdom' if you're testing frontend code
   setupFiles: ['./jest.setup.js'],
   testMatch: [

@@ -1,0 +1,5 @@
+1. Replace Custom matchers with .stringMatching
+2. Use interruptAfterTimeLimit on huge patterns if crsisisi
+3. Decreaase maxLength of those long long patterns
+4. Fix 'abc' + validStr => extract chars from regex and get diff char
+5. 

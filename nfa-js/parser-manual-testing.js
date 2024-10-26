@@ -86,9 +86,9 @@ const runNumberTestCases = (cases) => {
 
 // runNumberTestCases(numberValidTestCases);
 
-// console.log('From C test', test('(a|b)', 'a'));
+console.log('From FZ test', test('g$', ' g'));
 
-const tokens = tokenizer.tokenize('^.*(x|o)+$');
-const ast9 = parser.parse(tokens);
-ast9.nfa.execute([ 'souxy' ], [ ast9.nfa.initialState ]);
-console.log('Tree', JSON.stringify(NFA_NODES_CONFIG['trees']));
+// const tokens = tokenizer.tokenize('^.*(x|o)+$');
+// const ast9 = parser.parse(tokens);
+// ast9.nfa.execute([ 'souxy' ], [ ast9.nfa.initialState ]);
+// console.log('Tree', JSON.stringify(NFA_NODES_CONFIG['trees']));

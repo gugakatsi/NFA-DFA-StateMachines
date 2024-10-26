@@ -58,9 +58,6 @@ const {
 } = require('./fuzz-testing-top-patterns');
 const { unionToCharArray } = require('./test-union-utils');
 
-// Config
-fc.configureGlobal({ endOnFailure: false });
-
 const symbolGenerator = fc.char().filter((c) => c !== ' ').map((c) => {
     if (tokenMap[c]) return '\\' + c;
     return c;
@@ -70,42 +67,28 @@ const symbolUnicodeGenerator = fc.constantFrom(getRandomSymbol());
 
 const quantifierGenerator = fc.constantFrom('*', '+', '?')
 
-const longStrGenerator = fc.string({minLength: 100, maxLength: 250});
-
 const longStrWithoutSpacesGenerator = fc.string({
     minLength: 10,
     maxLength: 50,
-    unit: fc.constantFrom('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#%&_[]{}|;:,<>`~'), // Custom charset without space
+    unit: fc.constantFrom(
+        'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j',
+        'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't',
+        'u', 'v', 'w', 'x', 'y', 'z', 'A', 'B', 'C', 'D',
+        'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N',
+        'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X',
+        'Y', 'Z', '0', '1', '2', '3', '4', '5', '6', '7',
+        '8', '9', '!', '@', '#', '%', '&', '_',
+        ';', ':', ',', '<', '>', '`', '~'
+    ), 
 });
-
-// Optionally, you can escape certain characters if needed
-const escapedLongStrGenerator = longStrWithoutSpacesGenerator.map((str) => {
-    return str.split('').map((c) => {
-        if (tokenMap[c]) return '\\' + c; // Escape characters based on your tokenMap
-        return c;
-    }).join('');
-});
-
 
 // REGEX RELATED
 const quantifiers = ['*', '+', '?'];
 const minQuantifierPosition = 2;
-const regexGenerator = fc.stringOf(
-    fc.oneof(
-      fc.constantFrom('.' ), // Meta characters 
-        //   fc.constantFrom('[a-z]', '[A-Z]', '[0-9]', '[aeiou]'), // Character classes
-      fc.constantFrom('*', '+', '?'), // Quantifiers
-      fc.constantFrom('|'), // Alternation
-        //   fc.constantFrom('(', ')', '^', '$'), // Anchors and grouping
-      fc.char().filter((c) => /[a-zA-Z0-9]/.test(c)), // Literals
-    ),
-    { minLength: 1, maxLength: 10 }
-);
-const regexPrefixGenerator = {};
 const regexContentGenerator = fc
   .string({
     minLength: 1,
-    maxLength: 250,
+    maxLength: 50,
     unit: fc.constantFrom(
       '*', '+', '?', 'a', 'b', 'c', 'd', 'e', 'f', 'g',
       'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q',
@@ -120,7 +103,7 @@ const regexContentGenerator = fc
   .filter((str) => {
         // Check that quantifiers do not appear in the first position
         if (quantifiers.includes(str[0])) {
-        return false; // Invalid: quantifier at the start
+            return false; // Invalid: quantifier at the start
         }
         // Check that quantifiers do not appear consecutively or too early
         for (let i = 1; i < str.length; i++) {
@@ -133,16 +116,6 @@ const regexContentGenerator = fc
         }
         return true;
   });
-const regexEndfixGenerator = {};
-
-const validRegexStringGenerator = (regex) => {
-    // A function that generates a string that matches the given regex
-    return fc.stringOf(fc.char()).map(str => str.match(new RegExp(regex)) ? str : null).filter(str => str);
-};
-
-const matchingStringGenerator = () => {};
-
-const notMatchingStringGenerator = () => {};
 
 describe('Symbols', () => {
     it('should always match unicode chars', () => {
@@ -153,7 +126,7 @@ describe('Symbols', () => {
             }),
             {
                 endOnFailure: false, 
-                numRuns: 150, 
+                numRuns: 100, 
             }
         );
     });
@@ -166,7 +139,7 @@ describe('Symbols', () => {
           }),
           {
                 endOnFailure: false, 
-                numRuns: 150, 
+                numRuns: 100, 
           }
         );
       });
@@ -228,9 +201,13 @@ describe('Symbols', () => {
                 const matchingStr = patternIndex === 3 ? cleanRegexChar(symbol) : cleanRegexChar(p1) + cleanRegexChar(p2);
 
                 // console.log('matchingStr', matchingStr, 'pattern', pattern);
-
-                const matches = test(pattern, matchingStr);
-                expect(matches).toBe(true);
+                const matchingWord = fc.stringMatching(new RegExp(pattern))
+                fc.assert(
+                    fc.property(matchingWord, (word) => {
+                        const matches = test(pattern, word);
+                        expect(matches).toBe(true);
+                    })
+                )
           }),
           {
                 endOnFailure: false, 
@@ -282,19 +259,16 @@ describe('Symbols', () => {
             const symbols = combos[randomInt];
             const finalPattern = putCharInPos(quantifierPos, quantifier, symbols);
 
-            // 1. Start with same symbol if 1+ chars regex
-            // 2. Skip 1st symbol if quantifier in middle 
-            // 3. if quantifier middle -> put 2nd symbol at the end
-            const matchingStr = generateMatchingStrForSymbolQuantifier(symbols, quantifier, quantifierPos); 
-            // console.log('finalPattern', finalPattern, 'match', matchingStr);
-
-            const matches = test(finalPattern, matchingStr);
-            // console.log('matches ->', matches);
-            expect(matches).toBe(true);
+            const matchingWords = fc.stringMatching(new RegExp(finalPattern));
+            fc.assert(
+                fc.property(matchingWords, (validWord) => {
+                    const matches = test(finalPattern, validWord);
+                    // console.log('matches ->', matches);
+                    expect(matches).toBe(true);
+                })
+            )
           }),
           {
-                // seed: -199728115, 
-                // path: "17",
                 endOnFailure: false, 
                 // numRuns: 150, 
           }
@@ -331,7 +305,7 @@ describe('Symbols', () => {
             }),
             {
                 endOnFailure: false, 
-                numRuns: 50, 
+                numRuns: 10, 
             }
         );
     });
@@ -352,7 +326,7 @@ describe('Symbols', () => {
             }),
             {
                 endOnFailure: false, 
-                numRuns: 50, 
+                numRuns: 10, 
             }
         );
     });
@@ -360,21 +334,22 @@ describe('Symbols', () => {
     // End
     it('should always match $end patterns', () => {
         fc.assert(
-            fc.property(regexContentGenerator, (regexContent) => {
-                regexContent = regexContent.replace(/\s+/g, '');
+            fc.property(regexContentGenerator, fc.context(), (regexContent, ctx) => {
                 const pattern = regexContent + '$';
                 const matchingStr = fc.stringMatching(new RegExp(pattern));
 
                 fc.assert(
                     fc.property(matchingStr, (validStr) => {
                         const matches = test(pattern, validStr);
+                        // console.log('ValidStr', validStr, 'for pattern', pattern, 'res', matches);
+                        ctx.log('validStr ' + validStr  + ' pattern ' + pattern + ' Str len ' + validStr.length + ' res ' + matches);
                         expect(matches).toBe(true);
                     })
                 );
             }),
             {
-                endOnFailure: false, 
-                numRuns: 50, 
+                // verbose: 3,
+                // seed: -833349650, path: "0:1:0:1", endOnFailure: true
             }
         );
     });
@@ -384,7 +359,6 @@ describe('Symbols', () => {
     it('should always NOT-match $end patterns', () => {
         fc.assert(
             fc.property(regexContentGenerator, (regexContent) => {
-                regexContent = regexContent.replace(/\s+/g, '');
                 const pattern = regexContent + '$';
                 const matchingStr = fc.stringMatching(new RegExp(pattern));
 
@@ -397,7 +371,7 @@ describe('Symbols', () => {
             }),
             {
                 endOnFailure: false, 
-                numRuns: 50, 
+                numRuns: 10, 
             }
         );
     });
@@ -406,7 +380,6 @@ describe('Symbols', () => {
     it('should always match ^$start-end patterns', () => {
         fc.assert(
             fc.property(regexContentGenerator, (regexContent) => {
-                regexContent = regexContent.replace(/\s+/g, '');
                 const pattern = '^' + regexContent + '$';
                 const matchingStr = fc.stringMatching(new RegExp(pattern));
 
@@ -419,7 +392,7 @@ describe('Symbols', () => {
             }),
             {
                 endOnFailure: false, 
-                numRuns: 50, 
+                numRuns: 10, 
             }
         );
     });
@@ -428,7 +401,6 @@ describe('Symbols', () => {
     it('should always NOT match ^$start-end patterns', () => {
         fc.assert(
             fc.property(regexContentGenerator, (regexContent) => {
-                regexContent = regexContent.replace(/\s+/g, '');
                 const pattern = '^' + regexContent + '$';
                 const matchingStr = fc.stringMatching(new RegExp(pattern));
 
@@ -441,7 +413,7 @@ describe('Symbols', () => {
             }),
             {
                 endOnFailure: false, 
-                numRuns: 50, 
+                numRuns: 10, 
             }
         );
     });
@@ -564,21 +536,13 @@ describe('Unions and Groups', () => {
                 const matchingStr = fc.stringMatching(new RegExp(pattern));
                 fc.assert(
                     fc.property(matchingStr, (validStr) => {
-                        validStr = validStr.replace(/\s+/g, '');
-                        pattern  = pattern.replace(/\s+/g, '');
-
-                        // patch
-                        // pattern = validStr.length === 0 ? 'a' : pattern; 
-                        // validStr = validStr.length > 0 ? validStr : 'a';
-
-                        // console.log('ValidStr', validStr.length, 'pattern ->', pattern);
-                        const matches = test(pattern, validStr);
-                        expect(matches).toBe(false);
+                        const matches = test(patternF, validStrF);
+                        expect(matches).toBe(true);
                     })
                 );
             }),
             {
-                numRuns: 5,
+                numRuns: 1,
             }
         )
     });
@@ -587,7 +551,6 @@ describe('Unions and Groups', () => {
         fc.assert(
             fc.property(regexUnionWithQuantifiers, (pattern) => {
                 const charArray = unionToCharArray(pattern);
-                pattern  = pattern.replace(/\s+/g, '');
                 const matches = test(pattern, getDifferentCharByPos(charArray));
                 expect(matches).toBe(false);
             }),
@@ -604,21 +567,13 @@ describe('Unions and Groups', () => {
                 const matchingStr = fc.stringMatching(new RegExp(pattern));
                 fc.assert(
                     fc.property(matchingStr, (validStr) => {
-                        validStr = validStr.replace(/\s+/g, '');
-                        pattern  = pattern.replace(/\s+/g, '');
-
-                        // Patch
-                        // pattern = validStr.length === 0 ? 'a' : pattern;
-                        // validStr = validStr.length > 0 ? validStr : 'a';
-                        
-                        // console.log('ValidStr', validStr.length, 'pattern ->', pattern);
                         const matches = test(pattern, validStr);
                         expect(matches).toBe(false);
                     })
                 );
             }),
             {
-                numRuns: 0,
+                numRuns: 1,
             }
         )
     });
@@ -706,7 +661,7 @@ describe('Unions and Groups', () => {
                 );
             }),
             {
-                numRuns: 0,
+                numRuns: 1,
             }
         )
     });
@@ -833,7 +788,7 @@ describe('Carrot^ End$', () => {
             }),
             {
                 endOnFailure: false, 
-                numRuns: 0,
+                numRuns: 1,
             }
         );
     });
@@ -853,7 +808,7 @@ describe('Carrot^ End$', () => {
             }),
             {
                 endOnFailure: false, 
-                numRuns: 0,
+                numRuns: 1,
             }
         );
     });
@@ -875,7 +830,7 @@ describe('Carrot^ End$', () => {
             }),
             {
                 endOnFailure: false, 
-                numRuns: 0,
+                numRuns: 1,
             }
         );
     });

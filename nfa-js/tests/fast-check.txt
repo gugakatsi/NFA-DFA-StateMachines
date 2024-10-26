@@ -1,0 +1,36 @@
+Debug helpers:
+1. Shrinking values 
+2. Verbose mode
+3. fc.pre() - preconditioner to remove bad test-cases
+4. Seed values
+
+Building blocks:
+1. Runner - responsible for interpret and execute properties, for ex: fc.assert.
+   Fc.assert - takes a prop runs multi times -> "In case of failure, 
+    it will try to reduce the case that caused the failure into something 
+    easily readable for a human" -> 
+2. Property - > what the user wants to assess — via a predicate
+              > how to generate the inputs of the predicate — via arbitraries
+   `
+   fc.property(
+        ...arbitraries // how to generate the values received as inputs of the predicate
+        predicate // how to check if the code worked
+   );
+   `
+    `
+        fc.property(fc.nat(), fc.string(), (maxLength, label) => {
+        fc.pre(label.length <= maxLength); // any label such label.length > maxLength, will be dropped
+        return crop(label, maxLength) === label; // true is success, false is failure
+        });
+    `
+3. Runners - assert, check, 
+
+Configuration:
+1. We can create custom reports, write report to files (or codesandbox)
+2. Runners take args to config
+3. configureGlobal({})
+4. Timeout option -> works only with asyncProp
+5. interruptAfterTimeLimit -> works with sync, async props 
+    + markInterruptAsFailure: true/false
+6. skipAllAfterTimeLimit
+7. We can add custom examples -> they will be tested first -> then newly gened ones
