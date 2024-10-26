@@ -84,7 +84,7 @@ class Parser {
         let node = this.parseConcat(depth);
         while (this.matches('UNION')) {
             let right = this.parseConcat(depth + 1);
-            let pattern = node.toString(true) + '|' + right.toString(true);
+            let pattern = node.pattern + '|' + right.pattern;
             node = new Union(node, right, depth, pattern);
         }
         return node;
@@ -94,14 +94,14 @@ class Parser {
         let node = this.parseConcat(depth + 1);
         while (this.matches('UNION')) {
             let right = this.parseConcat(depth + 1);
-            let pattern = node.toString(true) + '|' + right.toString(true);
+            let pattern = node.pattern + '|' + right.pattern;
             node = new Union(node, right, depth + 1, pattern);
         }
-        let groupPattern = node.toString(true);
+        let groupPattern = `(${node.pattern})`;
         return new Group(node, depth, groupPattern);
     }
 
-    parseConcat(depth) {
+    parseConcat(depth) { 
         let node = this.parseAtom(depth);
         while (this.pos < this.tokens.length && [
             'DOT', 
@@ -112,7 +112,7 @@ class Parser {
             'END'
         ].indexOf(this.tokens[this.pos][0]) !== -1) {
             let right = this.parseAtom(depth + 1);
-            let pattern = `${node?.toString(true)}-${right?.toString(true)}`;
+            let pattern = (node?.pattern || '') + (right?.pattern || '');
             node = new Concat(node, right, depth, pattern);
         }
         return node;
@@ -121,13 +121,13 @@ class Parser {
     parseAtom(depth) {
         let node = this.parseFactory(depth);
         if (this.matches('STAR') || this.matches('QUESTION') || this.matches('PLUS')) {
-            let pattern = node.toString(true);
+            let pattern = node.pattern;
             if (this.tokens[this.pos - 1][0] === 'STAR') {
-                node = new Star(node, depth, pattern);
+                node = new Star(node, depth, pattern + '*');
             } else if (this.tokens[this.pos - 1][0] === 'QUESTION') {
-                node = new Question(node, depth, pattern);
+                node = new Question(node, depth, pattern + '?');
             } else if (this.tokens[this.pos - 1][0] === 'PLUS') {
-                node = new Plus(node, depth, pattern);
+                node = new Plus(node, depth, pattern + '+');
             }
         }
         return node;

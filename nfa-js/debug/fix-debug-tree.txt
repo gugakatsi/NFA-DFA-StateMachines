@@ -1,0 +1,5 @@
+1. Pattern mapping in Paser.js
+2. Refactor TreeNode/Tree
+3. Modify NodeUtils
+4. Implement tree funcs for NfaNodes
+5. When single node like Symbol -> can't map out on prevOut -> bad

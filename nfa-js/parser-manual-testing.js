@@ -13,10 +13,14 @@ const rx1token = tokenizer.tokenize(regex1);
 const ast = parser.parse(rx1token);
 // console.log('NFA', JSON.stringify(ast));
 
-const p1 = 'a.*b+';
-const s1 = 'a123bb';
+const p1 = '(a|b)oo';
+const s1 = 'aooo';
 const t1 = tokenizer.tokenize(p1);
 const a1 = parser.parse(t1);
+const nfa1 = a1.nfa;
+nfa1.setDebugTree(true);
+const res = nfa1.execute([ s1 ], [ nfa1.initialState ]);
+console.log('AST ->', JSON.stringify(nfa1.toSkeletonObj(true)));
 
 // console.log('a1', a1);
 // console.log('a1 res', a1.execute(s1, a1.initialState));
@@ -29,7 +33,7 @@ const s2 = '..dsadsa';
 // console.log('a2 res =>', a2.nfa.execute([ s2 ], [ a2.initialState ]));
 // console.log('Tree', JSON.stringify(NFA_NODES_CONFIG['trees']));
 
-const p3 = 'colou?r';
+const p3 = 'colo(u)?r';
 const s3 = 'ab';
 const t3 = tokenizer.tokenize(p3);
 const a3 = parser.parse(t3);
@@ -48,6 +52,7 @@ const p4 = '^(p|n)?(0|1|2|3|4|5|6|7|8|9)+(d?(0|1|2|3|4|5|6|7|8|9)*)?((e|E)(p|n)?
 const s4 = '3e+7';
 const t4 = tokenizer.tokenize(p4);
 const a4 = parser.parse(t4);
+
 // console.log('t4', t4);
 // console.log('ast4', JSON.stringify(a4)); (e|E(p|n)?(0|1|2|3|4|5|6|7|8|9)+)?
 // console.log('Test number vlaidation', test('^(p|n)?((0|1|2|3|4|5|6|7|8|9)+)?(d?(0|1|2|3|4|5|6|7|8|9)*)?((e|E)(p|n)?(0|1|2|3|4|5|6|7|8|9)+)?$', 'nd9'));
@@ -86,7 +91,7 @@ const runNumberTestCases = (cases) => {
 
 // runNumberTestCases(numberValidTestCases);
 
-console.log('From FZ test', test('g$', ' g'));
+console.log('From FZ test', test('g?', ' g'));
 
 // const tokens = tokenizer.tokenize('^.*(x|o)+$');
 // const ast9 = parser.parse(tokens);

@@ -18,14 +18,53 @@ const disableNodeDebug = () => {
 
 class NodeUtils {
     constructor(treeNode, parentTreeNode, linkedList) {
+        this.debugTreeEnabled = false;
         this.treeNode = treeNode;
         this.parentTreeNode = parentTreeNode;
         this.linkedList = linkedList;
     }
 
-    makeLL(nfaNode) {}
+    setDebugTree(set) {
+        if (set) {
+            this.debugTreeEnabled = true;
+            // this.buildTreeNode();
+            this.makeLL();
+            return;
+        }
+        this.debugTreeEnabled = set;
+    }
 
-    feedLL(output) {}
+    buildTreeNode() {}
+
+    makeLL() {}
+
+    feedLL(output) {
+        if (this.parentTreeNode && this.treeNode) {
+            const {
+                mappedIndexes,
+                remainingInputs,
+            } = output;
+
+            console.log('Mapping nfa ->', this.treeNode.pattern, '--> parent', this.parentTreeNode.pattern);
+
+            const mappedOut = [];
+
+            let rem_i = 0;
+            this.parentTreeNode.out.forEach((parentOut, i) => {
+                if (mappedIndexes[i]) {
+                    mappedOut.push([parentOut, remainingInputs[rem_i]]);   
+                    rem_i++;
+                    return;
+                } 
+                mappedOut.push([parentOut, undefined]);
+            });
+
+            this.treeNode.out = remainingInputs;
+            this.treeNode.mappedOut = mappedOut;
+        } else if (!this.parentTreeNode && this.treeNode) {
+            this.treeNode.out = output.remainingInputs;
+        }
+    }
 
     mergeTransitions(left, right) {
         if (!left || !right) return {};
@@ -64,55 +103,44 @@ class Symbol extends NodeUtils {
         return `Symbol(${this.symbol})`;
     }
 
-    toSkeletonObj() {
-        return { type: 'Symbol' }
+    toSkeletonObj(includeTreeNodeRelationship) {
+        const skeleton = { type: 'Symbol' }
+        if (includeTreeNodeRelationship) skeleton['parent'] = this.parentTreeNode.pattern;
+        return skeleton;
     }
 
-    // onDebug(inputs, finalOutput) {
-    //     if (!NFA_NODES_CONFIG['collectStack']) return;
-    //     NFA_NODES_CONFIG['callstack'].push({
-    //         type: `Symbol-`,
-    //         inputs,
-    //         finalOutput,
-    //     });
-    // }
+    buildTreeNode() {
+        if (!this.treeNode) {
+            this.treeNode = new TreeNode({
+                pattern: this.pattern,
+                depth: this.depth,
+                left: undefined,
+                right: undefined,
+                out: [],
+                mappedOut: []
+            })
+        }
+    }
 
-    // debugLogEntry(inputs, states, nextInputs, nextStates) {
-    //     if (!NFA_NODES_CONFIG['debug']) return;
-    //     const message = `
-    //         =============================
-    //         type: ${this.type}
-    //         pattern: ${this.pattern}
-    //         inputs: ${inputs}
-    //         states: ${states}
-    //         nextInputs: ${nextInputs}
-    //         nextStates: ${nextStates}
-    //         -----------------------------
-    //         \n
-    //     `;
-    //     console.log(message);
-    // }
-
-    // debugLogFinal(inputs, states, final) {
-    //     if (!NFA_NODES_CONFIG['debug']) return;
-    //     const message = `
-    //         =============================
-    //         type: ${this.type}
-    //         pattern: ${this.pattern}
-    //         inputs: ${inputs}
-    //         states: ${states}
-    //         finalOutput: ${final}
-    //         -----------------------------
-    //         \n
-    //     `;
-    //     console.log(message);
-    // }
-
-    // TODO: COLLECT DEBUG INPUTS IN EXEC?
-    // TODO: FIND EACH PARENT -> append in that level tree  
+    makeLL() {
+        this.buildTreeNode();
+        this.linkedList = new Tree(
+            new TreeNode({
+                isRoot: true,
+                pattern: this.pattern,
+                depth: this.depth,
+                left: undefined,
+                right: undefined,
+                out: [],
+                mappedOut: []
+            })
+        )
+    }
+    
     execute(inputs, states) {
         const nextStates = [];
         const nextInputs = [];
+        const mappedIndexes = {};
 
         // this.debugLogEntry(inputs, states, nextInputs);
 
@@ -122,24 +150,21 @@ class Symbol extends NodeUtils {
                 // inputs[i].length > 0 && inputs[i][0] && 
                 inputs[i][0] === this.symbol
             ) {
+                mappedIndexes[i] = true;
                 nextStates.push(this.finalState);
                 nextInputs.push(inputs[i].slice(1));
             }
         });
 
-        // this.debugLogFinal(inputs, states, {
-        //     nextStates: nextStates,
-        //     remainingInputs: nextInputs,
-        //     accepted: nextStates.length > 0
-        // });
-        // this.onDebug(inputs, {});
         const out = {
+            mappedIndexes,
             type: this.type,
             nextStates: nextStates,
             remainingInputs: nextInputs,
             accepted: nextStates.length > 0
         };
 
+        this.feedLL(out);
         return out;
     }
 }
@@ -168,18 +193,65 @@ class Concat extends NodeUtils {
         return `Concat(\n  Left: ${this.left?.toString(short)},\n  Right: ${this.right?.toString(short)},\n  ${short ? '' : 'Transitions:'} ${short ? '' : JSON.stringify(this.transitions)}`;
     }
 
-    toSkeletonObj() {
-        return { 
+    toSkeletonObj(includeTreeNodeRelationship = false) {
+        const skeleton = { 
             type: 'Concat', 
-            right: this.right?.toSkeletonObj(), 
-            left: this.left?.toSkeletonObj() 
+            right: this.right?.toSkeletonObj(includeTreeNodeRelationship), 
+            left: this.left?.toSkeletonObj(includeTreeNodeRelationship) 
         };
+        if (includeTreeNodeRelationship) skeleton['parent'] = this.parentTreeNode?.pattern;
+        return skeleton; 
+    }
+
+    buildTreeNode() {
+        if (this.left) {
+            this.left.buildTreeNode();
+        }
+        if (this.right) {
+            this.right.buildTreeNode();
+        }
+        if (!this.treeNode) {
+            this.treeNode = new TreeNode({
+                pattern: this.pattern,
+                depth: this.depth,
+                left: this.left?.treeNode,
+                right: this.right?.treeNode,
+                out: [],
+                mappedOut: []
+            })
+        }
+        // Assign parent tree nodes
+        if (this.left) {
+            this.left.parentTreeNode = this.parentTreeNode || this.treeNode; 
+        }
+        if (this.right && (this.left || this.parentTreeNode)) { // FIXME if no left and only right case 
+            this.right.parentTreeNode = this.left.treeNode || this.parentTreeNode; 
+        }
+    }
+
+    makeLL() {
+        this.buildTreeNode();
+        this.linkedList = new Tree(
+            new TreeNode({
+                isRoot: true,
+                pattern: this.pattern,
+                depth: this.depth,
+                left: this.left?.treeNode,
+                right: this.right?.treeNode,
+                out: [],
+                mappedOut: []
+            })
+        )
     }
 
     execute(inputs, states) {
+        if (!this.parentTreeNode) {
+            this.treeNode.out = inputs;
+        }
         // Execute left automaton first on all state(s)
         let leftNextStates = this.left ? [] : states;
         let leftNextInputs = this.left ? [] : inputs;
+        const leftMappedIndexes = {};
         
         // FIXME
         let res;
@@ -191,6 +263,7 @@ class Concat extends NodeUtils {
                     // FIXME ? initialStates doesn't really resolve anything
                     res = this.left.execute([ inputs[i] ], [ prevNextState ]);
                     if (res.accepted) {
+                        leftMappedIndexes[i] = true;
                         leftNextStates = [ ...leftNextStates, ...res.nextStates ];
                         leftNextInputs = [ ...leftNextInputs, ...res.remainingInputs ];
                     }
@@ -210,12 +283,14 @@ class Concat extends NodeUtils {
         // Now execute the right automaton with the remaining input and newly produced states
         let nextStates = this.right ? [] : leftNextStates;
         let nextInputs = this.right ? [] : leftNextInputs;
+        const rightMappedIndexes = this.right ? {} : leftMappedIndexes;
         
         if (this.right) {
             leftNextStates.forEach((prevNextState, i) => {
                 // if (leftNextInputs[i] && leftNextInputs[i].length > 0) {
                     res = this.right.execute([ leftNextInputs[i] ], [ prevNextState ]);
                     if (res.accepted) {
+                        rightMappedIndexes[i] = true;
                         nextStates = [ ...nextStates, ...res.nextStates ];
                         nextInputs = [ ...nextInputs, ...res.remainingInputs ];
                     }
@@ -225,17 +300,19 @@ class Concat extends NodeUtils {
 
         const out = {
             // pattern: this.pattern,
+            mappedIndexes: rightMappedIndexes,
             type: this.type,
             nextStates: nextStates,
             remainingInputs: nextInputs,
             accepted: nextStates.length > 0
         };
         
+        this.feedLL(out);
         return out;
     }
 }
 
-class Union  extends NodeUtils {
+class Union extends NodeUtils {
     constructor(left, right, depth, pattern) {
         super();
         this.type = 'Union';
@@ -260,17 +337,56 @@ class Union  extends NodeUtils {
         return `Union(\n  Left: ${this.left?.toString(short)},\n  Right: ${this.right?.toString(short)},\n  Transitions: ${!short ?? JSON.stringify(this.transitions)}\n)`;
     }
 
-    toSkeletonObj() {
-        return { 
+    toSkeletonObj(includeTreeNodeRelationship = false) {
+        const skeleton = { 
             type: 'Union',
-            right: this.right?.toSkeletonObj(), 
-            left: this.left?.toSkeletonObj() 
+            right: this.right?.toSkeletonObj(includeTreeNodeRelationship), 
+            left: this.left?.toSkeletonObj(includeTreeNodeRelationship) 
+        };
+        if (includeTreeNodeRelationship) skeleton['parent'] = this.parentTreeNode?.pattern;
+        return skeleton; 
+    }
+
+    buildTreeNode() {
+        if (this.left) this.left.buildTreeNode();
+        if (this.right) this.right.buildTreeNode();
+        if (!this.treeNode) {
+            this.treeNode = new TreeNode({
+                pattern: this.pattern,
+                depth: this.depth,
+                left: this.left?.treeNode,
+                right: this.right?.treeNode,
+                out: [],
+                mappedOut: []
+            })
         }
+        if (this.left) {
+            this.left.parentTreeNode = this.parentTreeNode || this.treeNode; 
+        }
+        if (this.right) {
+            this.right.parentTreeNode = this.parentTreeNode || this.treeNode; 
+        }
+    }
+
+    makeLL() {
+        this.buildTreeNode();
+        this.linkedList = new Tree(
+            new TreeNode({
+                isRoot: true,
+                pattern: this.pattern,
+                depth: this.depth,
+                left: this.left?.treeNode,
+                right: this.right?.treeNode,
+                out: [],
+                mappedOut: []
+            })
+        )
     }
 
     execute(inputs, states) {
         let nextStates = [];
         let nextInputs = [];
+        const mappedIndexes = {};
     
         // Try executing both NFAs (left and right) in parallel on the same states
         states.forEach((prevState, i) => {
@@ -279,6 +395,7 @@ class Union  extends NodeUtils {
                 // Execute left NFA
                 const leftRes = this.left.execute([input], [prevState]);
                 if (leftRes.accepted) {
+                    mappedIndexes[i] = true;
                     nextStates = [...nextStates, ...leftRes.nextStates];
                     nextInputs = [...nextInputs, ...leftRes.remainingInputs];
                 }
@@ -286,6 +403,7 @@ class Union  extends NodeUtils {
                 // Execute right NFA
                 const rightRes = this.right.execute([input], [prevState]);
                 if (rightRes.accepted) {
+                    mappedIndexes[i] = true;
                     nextStates = [...nextStates, ...rightRes.nextStates];
                     nextInputs = [...nextInputs, ...rightRes.remainingInputs];
                 }
@@ -293,6 +411,7 @@ class Union  extends NodeUtils {
         });
 
         const out = {
+            mappedIndexes,
             type: this.type,
             nextStates: nextStates,
             remainingInputs: nextInputs,
@@ -300,6 +419,7 @@ class Union  extends NodeUtils {
         };
         
         // If neither NFA accepts, return failure
+        this.feedLL(out);
         return out;
     }
 }
@@ -326,27 +446,64 @@ class Star extends NodeUtils {
         return `Star(\n  node: ${this.node?.toString(short)},\n  Transitions: ${!short ?? JSON.stringify(this.transitions)}\n)`;
     }
 
-    toSkeletonObj() {
-        return {
+    toSkeletonObj(includeTreeNodeRelationship = false) {
+        const skeleton = { 
             type: 'Star',
-            node: this.node?.toSkeletonObj(),
+            node: this.node?.toSkeletonObj(includeTreeNodeRelationship), 
+        };
+        if (includeTreeNodeRelationship) skeleton['parent'] = this.parentTreeNode?.pattern;
+        return skeleton; 
+    }
+
+    buildTreeNode() {
+        if (this.node) this.node.buildTreeNode();
+        if (!this.treeNode) {
+            this.treeNode = new TreeNode({
+                pattern: this.pattern,
+                depth: this.depth,
+                left: undefined,
+                right: this.node?.treeNode,
+                out: [],
+                mappedOut: []
+            })
         }
+        if (this.node) {
+            this.node.parentTreeNode = this.treeNode;
+        }
+    }
+
+    makeLL() {
+        this.buildTreeNode();
+        this.linkedList = new Tree(
+            new TreeNode({
+                isRoot: true,
+                pattern: this.pattern,
+                depth: this.depth,
+                left: undefined,
+                right: this.node?.treeNode,
+                out: [],
+                mappedOut: []
+            })
+        )
     }
 
     // FIXME merging issue in nextStates? if its (a*)*
     execute(inputs, states) {
         const nextStates = [];
         const nextInputs = [];
+        const mappedIndexes = {};
 
         // / Option to skip the node entirely (zero occurrences)
         nextStates.push(this.finalState);
         nextInputs.push(inputs[0]);
+        mappedIndexes[0] = true;
 
         // Iterate to handle one or more occurrences of the node
         let nodeStates = [this.node.initialState];
         let nodeInputs = inputs;
         let nodeResult;
     
+        let i = 0;
         while (nodeStates.length > 0) {
             nodeResult = this.node.execute(nodeInputs, nodeStates);
             
@@ -354,10 +511,12 @@ class Star extends NodeUtils {
                 break; // Stop if the node cannot be matched
             } else {
                 // Add next states and inputs from the node
+                mappedIndexes[i] = true;
                 nextStates.push(this.finalState);
                 nextInputs.push(nodeResult.remainingInputs[0]);
         
                 // Update node states and inputs for the next iteration
+                i++;
                 nodeStates = nodeResult.nextStates;
                 nodeInputs = nodeResult.remainingInputs;
             }
@@ -370,6 +529,7 @@ class Star extends NodeUtils {
             accepted: nextStates.length > 0,
         };
 
+        this.feedLL(out);
         return out;
     }
 }
@@ -396,26 +556,67 @@ class Question extends NodeUtils {
         return `Question(\n  node: ${this.node?.toString()},\n  Transitions: ${JSON.stringify(this.transitions)}\n)`;
     }
 
-    toSkeletonObj() {
-        return {
-            type: 'Question',
-            node: this.node?.toSkeletonObj(),
+    toSkeletonObj(includeTreeNodeRelationship = false) {
+        const skeleton = { 
+            type: 'Question', 
+            node: this.node?.toSkeletonObj(includeTreeNodeRelationship), 
+        };
+        if (includeTreeNodeRelationship) skeleton['parent'] = this.parentTreeNode?.pattern;
+        return skeleton; 
+    }
+
+    buildTreeNode() {
+        if (this.node) this.node.buildTreeNode();
+        if (!this.treeNode) {
+            this.treeNode = new TreeNode({
+                pattern: this.pattern,
+                depth: this.depth,
+                left: undefined,
+                right: this.node?.treeNode,
+                out: [],
+                mappedOut: []
+            })
         }
+        if (this.node) {
+            this.node.parentTreeNode = this.treeNode;
+        }
+    }
+
+    makeLL() {
+        this.buildTreeNode();
+        this.linkedList = new Tree(
+            new TreeNode({
+                isRoot: true,
+                pattern: this.pattern,
+                depth: this.depth,
+                left: undefined,
+                right: this.node?.treeNode,
+                out: [],
+                mappedOut: []
+            })
+        )
     }
 
     execute(inputs, states) {
         let nextStates = [];
         let nextInputs = [];
+        const mappedIndexes = {};
+
+        let mapped_i = 0;
 
         // Accept zero occurrences of the node (immediate acceptance)
         nextStates.push(this.finalState);
         nextInputs.push(inputs[0]);
+        mappedIndexes[mapped_i] = true;
 
         // Try executing the node for one occurrence
         const nodeResult = this.node.execute(inputs, states);
 
         // If node matches, return node's result
         if (nodeResult.accepted) {
+            mappedIndexes[mapped_i] = true;
+            mapped_i++;
+
             return {
                 type: 'question',
                 nextStates: nodeResult.nextStates,
@@ -425,6 +626,7 @@ class Question extends NodeUtils {
         }
 
         const out = {
+            mappedIndexes,
             type: 'question',
             nextStates: nextStates,    // Return the zero occurrences state
             remainingInputs: nextInputs, // Remaining inputs stay the same
@@ -432,6 +634,7 @@ class Question extends NodeUtils {
         };
 
         // If node doesn't match, still accept (zero occurrences)
+        this.feedLL(out);
         return out;
     }
 }
@@ -452,10 +655,39 @@ class Dot extends NodeUtils {
         return `DOT\n`;
     }
 
-    toSkeletonObj() {
-        return {
+    toSkeletonObj(includeTreeNodeRelationship = false) {
+        const skeleton =  {
             type: 'Dot',
         }
+        if (includeTreeNodeRelationship) skeleton['parent'] = this.parentTreeNode?.pattern;
+        return skeleton;
+    }
+
+    buildTreeNode() {
+        if (!this.treeNode) {
+            this.treeNode = new TreeNode({
+                pattern: this.pattern,
+                depth: this.depth,
+                left: undefined,
+                right: undefined,
+                out: [],
+                mappedOut: []
+            })
+        }
+    }
+
+    makeLL() {
+        this.linkedList = new Tree(
+            new TreeNode({
+                isRoot: true,
+                pattern: this.pattern,
+                depth: this.depth,
+                left: undefined,
+                right: undefined,
+                out: [],
+                mappedOut: []
+            })
+        )
     }
 
     execute(inputs, states) {
@@ -470,11 +702,13 @@ class Dot extends NodeUtils {
         });
 
         const out = {
+            mappedIndexes: { 0: true },
             type: this.type,
             nextStates: nextStates, // Move to the final state
             remainingInputs: nextInputs, // Remove the matched character from input
             accepted: nextStates.length > 0 // Accept the match
         };
+        this.feedLL(out);
         
         return out;
     }
@@ -501,21 +735,60 @@ class Plus extends NodeUtils {
         return `Plus(\n  node: ${this.node?.toString(short)},\n  Transitions: ${!short ?? JSON.stringify(this.transitions)}\n)`;
     }
 
-    toSkeletonObj() {
-        return {
-            type: 'Plus',
-            node: this.node?.toSkeletonObj(),
+    toSkeletonObj(includeTreeNodeRelationship = false) {
+        const skeleton = { 
+            type: 'Plus', 
+            node: this.node?.toSkeletonObj(includeTreeNodeRelationship), 
+        };
+        if (includeTreeNodeRelationship) skeleton['parent'] = this.parentTreeNode?.pattern;
+        return skeleton; 
+    }
+
+    buildTreeNode() {
+        if (this.node) this.node.buildTreeNode();
+        if (!this.treeNode) {
+            this.treeNode = new TreeNode({
+                pattern: this.pattern,
+                depth: this.depth,
+                left: undefined,
+                right: this.node?.treeNode,
+                out: [],
+                mappedOut: []
+            })
         }
+        if (this.node) {
+            this.node.parentTreeNode = this.treeNode;
+        }
+    }
+
+    makeLL() {
+        this.buildTreeNode();
+        this.linkedList = new Tree(
+            new TreeNode({
+                isRoot: true,
+                pattern: this.pattern,
+                depth: this.depth,
+                left: undefined,
+                right: this.node?.treeNode,
+                out: [],
+                mappedOut: []
+            })
+        )
     }
 
     execute(inputs, states) {
         let nextStates = [];
         let nextInputs = [];
+        const mappedIndexes = {};
+        
+        let mapped_i = 0;
 
         // First, ensure at least one occurrence of the node is matched
         let nodeResult = this.node.execute(inputs, states);
         
         if (!nodeResult.accepted) {
+            mappedIndexes[mapped_i] = true;
+            mapped_i++;
             // If no match occurs initially, + requires at least one match, so fail
             return {
                 nextStates: [],
@@ -539,6 +812,8 @@ class Plus extends NodeUtils {
             }
             
             // Accumulate all valid states and inputs from additional matches
+            mappedIndexes[mapped_i] = true;
+            mapped_i++;
             nextStates.push(...moreResult.nextStates);
             nextInputs.push(...moreResult.remainingInputs);
 
@@ -547,6 +822,7 @@ class Plus extends NodeUtils {
         }
 
         const out = {
+            mappedIndexes,
             type: this.type,
             nextStates: nextStates,
             remainingInputs: nextInputs,
@@ -573,27 +849,65 @@ class Group  extends NodeUtils {
         return `Group(\n  node: ${this.node?.toString(short)},\n`;
     }
 
-    toSkeletonObj() {
-        return {
-            type: 'Group',
-            node: this.node?.toSkeletonObj(),
+    toSkeletonObj(includeTreeNodeRelationship = false) {
+        const skeleton = { 
+            type: 'Group', 
+            node: this.node?.toSkeletonObj(includeTreeNodeRelationship), 
+        };
+        if (includeTreeNodeRelationship) skeleton['parent'] = this.parentTreeNode?.pattern;
+        return skeleton; 
+    }
+    
+    buildTreeNode() {
+        if (this.node) this.node.buildTreeNode();
+        if (!this.treeNode) {
+            this.treeNode = new TreeNode({
+                pattern: this.pattern,
+                depth: this.depth,
+                left: undefined,
+                right: this.node?.treeNode,
+                out: [],
+                mappedOut: []
+            })
         }
+        if (this.node) {
+            console.log('set parent', this.parentTreeNode?.pattern);
+            this.node.parentTreeNode = this.parentTreeNode || this.treeNode; 
+        }
+    }
+
+    makeLL() {
+        this.buildTreeNode();
+        this.linkedList = new Tree(
+            new TreeNode({
+                isRoot: true,
+                pattern: this.pattern,
+                depth: this.depth,
+                left: undefined,
+                right: this.node?.treeNode,
+                out: [],
+                mappedOut: []
+            })
+        )
     }
 
     execute(inputs, states, args) {
         let nextStates = [];
         let nextInputs = [];
+        const mappedIndexes = {};
         
         // Execute the node encapsulated in the group
         const nodeResult = this.node.execute(inputs, states, args);
 
         if (nodeResult.accepted) {
             // If node execution is successful, accumulate the result
+            mappedIndexes[0] = true;
             nextStates = nodeResult.nextStates;
             nextInputs = nodeResult.remainingInputs;
         }
 
         const out = {
+            mappedIndexes,
             type: this.type,
             nextStates: nextStates,
             remainingInputs: nextInputs,
