@@ -45,7 +45,12 @@ class NodeUtils {
                 remainingInputs,
             } = output;
 
-            console.log('Mapping nfa ->', this.treeNode.pattern, '--> parent', this.parentTreeNode.pattern);
+            console.log('Mapping nfa ->', JSON.stringify({
+                currPatt: this.pattern,
+                parrentPatt: this.parentTreeNode.pattern,
+                parrentOut: this.parentTreeNode.out,
+                mapped: mappedIndexes,
+            }));
 
             const mappedOut = [];
 
@@ -61,8 +66,26 @@ class NodeUtils {
 
             this.treeNode.out = remainingInputs;
             this.treeNode.mappedOut = mappedOut;
-        } else if (!this.parentTreeNode && this.treeNode) {
-            this.treeNode.out = output.remainingInputs;
+        } else if (!this.parentTreeNode && this.linkedList) {
+            const {
+                mappedIndexes,
+                remainingInputs,
+            } = output;
+
+            const mappedOut = [];
+
+            let rem_i = 0;
+            this.linkedList.root.out.forEach((selfOut, i) => {
+                if (mappedIndexes[i]) {
+                    mappedOut.push([selfOut, remainingInputs[rem_i]]);   
+                    rem_i++;
+                    return;
+                } 
+                mappedOut.push([selfOut, undefined]);
+            });
+
+            // this.linkedList.root.out = remainingInputs;
+            this.linkedList.root.mappedOut = mappedOut;
         }
     }
 
@@ -105,10 +128,10 @@ class Symbol extends NodeUtils {
 
     toSkeletonObj(includeTreeNodeRelationship) {
         const skeleton = { type: 'Symbol' }
-        if (includeTreeNodeRelationship) skeleton['parent'] = this.parentTreeNode.pattern;
+        if (includeTreeNodeRelationship) skeleton['parent'] = this.parentTreeNode?.pattern;
         return skeleton;
     }
-
+    
     buildTreeNode() {
         if (!this.treeNode) {
             this.treeNode = new TreeNode({
@@ -204,12 +227,7 @@ class Concat extends NodeUtils {
     }
 
     buildTreeNode() {
-        if (this.left) {
-            this.left.buildTreeNode();
-        }
-        if (this.right) {
-            this.right.buildTreeNode();
-        }
+        // Self
         if (!this.treeNode) {
             this.treeNode = new TreeNode({
                 pattern: this.pattern,
@@ -220,13 +238,18 @@ class Concat extends NodeUtils {
                 mappedOut: []
             })
         }
-        // Assign parent tree nodes
+        // Children
         if (this.left) {
-            this.left.parentTreeNode = this.parentTreeNode || this.treeNode; 
+            this.left.parentTreeNode = this.parentTreeNode || this.treeNode;
+            this.left.buildTreeNode();
         }
-        if (this.right && (this.left || this.parentTreeNode)) { // FIXME if no left and only right case 
-            this.right.parentTreeNode = this.left.treeNode || this.parentTreeNode; 
+        if (this.right) {
+            this.right.parentTreeNode = this.left?.treeNode || this.parentTreeNode;
+            this.right.buildTreeNode();
         }
+        // Assign parent tree nodes
+        this.treeNode['left'] = this.left?.treeNode;
+        this.treeNode['right'] = this.right?.treeNode;
     }
 
     makeLL() {
@@ -246,7 +269,9 @@ class Concat extends NodeUtils {
 
     execute(inputs, states) {
         if (!this.parentTreeNode) {
+            console.log('set out on ', this.pattern, 'out', inputs);
             this.treeNode.out = inputs;
+            this.linkedList.root.out = inputs;
         }
         // Execute left automaton first on all state(s)
         let leftNextStates = this.left ? [] : states;
@@ -348,8 +373,6 @@ class Union extends NodeUtils {
     }
 
     buildTreeNode() {
-        if (this.left) this.left.buildTreeNode();
-        if (this.right) this.right.buildTreeNode();
         if (!this.treeNode) {
             this.treeNode = new TreeNode({
                 pattern: this.pattern,
@@ -361,11 +384,15 @@ class Union extends NodeUtils {
             })
         }
         if (this.left) {
-            this.left.parentTreeNode = this.parentTreeNode || this.treeNode; 
+            this.left.parentTreeNode = this.parentTreeNode || this.treeNode;
+            this.left.buildTreeNode();
         }
         if (this.right) {
-            this.right.parentTreeNode = this.parentTreeNode || this.treeNode; 
+            this.right.parentTreeNode = this.parentTreeNode || this.treeNode;
+            this.right.buildTreeNode();
         }
+        this.treeNode['left'] = this.left?.treeNode;
+        this.treeNode['right'] = this.right?.treeNode;
     }
 
     makeLL() {
@@ -456,7 +483,6 @@ class Star extends NodeUtils {
     }
 
     buildTreeNode() {
-        if (this.node) this.node.buildTreeNode();
         if (!this.treeNode) {
             this.treeNode = new TreeNode({
                 pattern: this.pattern,
@@ -469,6 +495,8 @@ class Star extends NodeUtils {
         }
         if (this.node) {
             this.node.parentTreeNode = this.treeNode;
+            this.node.buildTreeNode();
+            this.treeNode['right'] = this.node.treeNode;
         }
     }
 
@@ -566,7 +594,6 @@ class Question extends NodeUtils {
     }
 
     buildTreeNode() {
-        if (this.node) this.node.buildTreeNode();
         if (!this.treeNode) {
             this.treeNode = new TreeNode({
                 pattern: this.pattern,
@@ -579,6 +606,8 @@ class Question extends NodeUtils {
         }
         if (this.node) {
             this.node.parentTreeNode = this.treeNode;
+            this.node.buildTreeNode();
+            this.treeNode['right'] = this.node.treeNode;
         }
     }
 
@@ -745,7 +774,6 @@ class Plus extends NodeUtils {
     }
 
     buildTreeNode() {
-        if (this.node) this.node.buildTreeNode();
         if (!this.treeNode) {
             this.treeNode = new TreeNode({
                 pattern: this.pattern,
@@ -758,6 +786,8 @@ class Plus extends NodeUtils {
         }
         if (this.node) {
             this.node.parentTreeNode = this.treeNode;
+            this.node.buildTreeNode();
+            this.treeNode['right'] = this.node.treeNode;
         }
     }
 
@@ -859,7 +889,6 @@ class Group  extends NodeUtils {
     }
     
     buildTreeNode() {
-        if (this.node) this.node.buildTreeNode();
         if (!this.treeNode) {
             this.treeNode = new TreeNode({
                 pattern: this.pattern,
@@ -871,11 +900,13 @@ class Group  extends NodeUtils {
             })
         }
         if (this.node) {
-            console.log('set parent', this.parentTreeNode?.pattern);
+            console.log('Set parent', this.parentTreeNode?.pattern);
             this.node.parentTreeNode = this.parentTreeNode || this.treeNode; 
+            this.node.buildTreeNode();
+            this.treeNode['right'] = this.node.treeNode;
         }
     }
-
+    
     makeLL() {
         this.buildTreeNode();
         this.linkedList = new Tree(
@@ -914,6 +945,7 @@ class Group  extends NodeUtils {
             accepted: nodeResult.accepted
         };
 
+        this.feedLL(out);
         return out;
     }
 }

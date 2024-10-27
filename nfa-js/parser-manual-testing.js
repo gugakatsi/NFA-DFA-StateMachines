@@ -20,7 +20,7 @@ const a1 = parser.parse(t1);
 const nfa1 = a1.nfa;
 nfa1.setDebugTree(true);
 const res = nfa1.execute([ s1 ], [ nfa1.initialState ]);
-console.log('AST ->', JSON.stringify(nfa1.toSkeletonObj(true)));
+console.log('AST ->', JSON.stringify(nfa1.linkedList));
 
 // console.log('a1', a1);
 // console.log('a1 res', a1.execute(s1, a1.initialState));
