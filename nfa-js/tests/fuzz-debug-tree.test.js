@@ -48,7 +48,7 @@ describe('TreeDebug: simple pattern combinations to test LL and its nodes', () =
                     left: undefined,
                     right: undefined,
                     out: [ 'b' ],
-                    mappedOut: [],
+                    mappedOut: [ ['ab', 'b']],
                 })
             )
         )

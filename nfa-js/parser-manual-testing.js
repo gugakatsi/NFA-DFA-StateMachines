@@ -13,8 +13,8 @@ const rx1token = tokenizer.tokenize(regex1);
 const ast = parser.parse(rx1token);
 // console.log('NFA', JSON.stringify(ast));
 
-const p1 = '(a|b)oo';
-const s1 = 'aooo';
+const p1 = '^#((0|1|2|3|4|5|6|7|8|9|a|b|c|d|e|f)(0|1|2|3|4|5|6|7|8|9|a|b|c|d|e|f)(0|1|2|3|4|5|6|7|8|9|a|b|c|d|e|f)|(0|1|2|3|4|5|6|7|8|9|a|b|c|d|e|f)(0|1|2|3|4|5|6|7|8|9|a|b|c|d|e|f)(0|1|2|3|4|5|6|7|8|9|a|b|c|d|e|f)(0|1|2|3|4|5|6|7|8|9|a|b|c|d|e|f)(0|1|2|3|4|5|6|7|8|9|a|b|c|d|e|f)(0|1|2|3|4|5|6|7|8|9|a|b|c|d|e|f))$'; // .*(o|x)+
+const s1 = '#000';
 const t1 = tokenizer.tokenize(p1);
 const a1 = parser.parse(t1);
 const nfa1 = a1.nfa;
@@ -91,7 +91,7 @@ const runNumberTestCases = (cases) => {
 
 // runNumberTestCases(numberValidTestCases);
 
-console.log('From FZ test', test('g?', ' g'));
+// console.log('From FZ test', test('.*(o|x)+', 'souxy'));
 
 // const tokens = tokenizer.tokenize('^.*(x|o)+$');
 // const ast9 = parser.parse(tokens);

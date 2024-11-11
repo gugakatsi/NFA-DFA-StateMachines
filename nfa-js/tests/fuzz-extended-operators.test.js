@@ -260,7 +260,7 @@ const tabRegexContentGenerator = fc
     .filter((str) => {
         // Check that quantifiers do not appear in the first position
         if (extendedQuantifiers.includes(str[0])) {
-        return false; // Invalid: quantifier at the start
+            return false; // Invalid: quantifier at the start
         }
         // Check that quantifiers do not appear consecutively or too early
         for (let i = 1; i < str.length; i++) {

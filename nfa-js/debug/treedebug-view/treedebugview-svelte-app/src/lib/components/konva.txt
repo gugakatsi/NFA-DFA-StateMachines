@@ -1,0 +1,164 @@
+1. Layout
+2. Connection
+3. Responivness
+4. Zoom in/out
+5. Window 
+6. LifeCycles
+7. Perfomance
+8. Perfomance: Camera
+9. Final layout tree
+10. Utils: like highlighting
+
+1.
+
+Layout of content:
+- Layout of content
+    ex: 
+    `
+        [
+            [
+                {
+                    id: 'pattern',
+                    text: 'pattern',
+                    editable: true,
+                    width: 'fill',
+                    height: 45,
+                },
+            ]
+            [
+                {
+                    id: 'isRoot',
+                    text: 'isRoot',
+                    editable: false,
+                    width: 'fill',
+                    height: 45,
+                },
+                {
+                    id: 'depth',
+                    text: 'depth',
+                    editable: false,
+                    width: 'fill',
+                    height: 45,
+                },
+            ],
+            [
+                {
+                    id: 'Left',
+                    text: 'Left',
+                    editable: false,
+                    width: 'fill',
+                    height: 45,
+                },
+                {
+                    id: 'Right',
+                    text: 'Left',
+                    editable: false,
+                    width: 'fill',
+                    height: 45,
+                },
+            ],
+            [
+                {
+                    id: 'MappedOut',
+                    text: '',
+                    editable: false,
+                    width: 'fill',
+                    height: 'content-based',
+                }
+            ]
+        ]
+    `
+- Layout properties
+    - draggable: true/false
+    - height: px, 'fill', 'content-based' 
+    - width: px, 'fill', 'content-based'
+    - editable: true/false
+- Layout components
+    - Button { title: '', onClick }
+    - Title { title: '',  editable }
+    - Text { text: '', editable }
+    - Block {},
+
+Layout of objects:
+- Basic rules of assigning positions:
+    - isRoot => center positioned
+    - Left.x, Right.x => parent.x - standart_children_margin, parent.x + standart_children_margin
+    - marginTop => LorR.y + standart_children_top_margin
+- First we assign/drop treeNodes => we make connections betweens
+
+
+2.
+
+Connection between nodes:
+- After layouting, we iterate array and bind nodes => Each parent with it's children that's all
+
+Maintaining connections:
+- Each connection line => will have binded UpdateFn() during connection binding with nodes
+
+Manipulating connections:
+- Remove connection => will have it's callback
+- Rebind connection => ~maybe later => will it's callback
+
+
+3.
+
+Responivness objects:
+- Canvas Window (width, height) => window.height/width at initial
+- Each canvas children proportions => scale each h/w * canvasScale (canvas.w / canvas.h)
+- Relative positiong towards? => From { Left, Top, Height, Width }
+- Window Resize? => Resize canvas => delayed Function to resize layout => each group/layout must provide updateLayout function?
+- Text sizes => fontSize * scale
+
+
+4.
+
+Zoom in/out objects:
+- Zoom at some point
+- Stage.position
+- Mouse events scroll and pointer
+
+
+5. 
+
+Window objects:
+- Sticky toolbar -> Stick to some gui then follow
+- Pass custom style props
+- Pass related callbacks towards object?
+
+6.
+
+LifeCycles of canvas objects:
+- onCreate() => when we create object
+- onStart() => when we add object to canvas layer
+- onLayoutUpdate() => when canvas resize
+- onVisibility() => sugary thing as usual
+- onDestroy() => when we remove object totally
+
+7.
+
+Perfomance:
+- Layer Management - under the hood, each Konva layer is a separate HTML5 canvas element
+- Konva.pixelRatio = 1
+- layer.listening(false)
+- Keep the shapes tidy - each shape in your stage has a cost just to exist. 
+    To optimise performance, hide or remove from the layer any objects that 
+    become invisible / opacity = 0, or objects that go out of view.
+- shape.perfectDrawEnabled(false)
+- Optimize Stroke Drawing => Avoid this performance burden by switching off the shadow that Konva adds for the stroke.
+
+8.
+
+Only show objects visible in current camera:
+- Visible only objects in current offset -> considering zoomIn/Out
+- Stage.position()
+- Stage.draggable -> also possible
+- When object is fully out of window -> remove it
+- When object's like 15% is visible -> replace with lightweight object
+
+9.
+
+მარტივად ვქნათ ყველა ობჯექტის რეფ შეინახება დიდ ჰაშმაპში 'groupId-objectId'
+
+10.
+
+Find object in hashMap -> draw transaprent view on top of it according to pos etc...

@@ -1,0 +1,20 @@
+1. Perfomance testing: view/experience (Including camera)
+2. Perfomance testing: memory
+3. UX structure testing: fuzzing with ui stuff
+4. Layout testing: Giving items -> checking calculations if right (Including RegexKonvaInput...)
+5. Menu-s testing -> probably options, layout calculations and such meta related
+
+
+რა 3rd party თულები გამოვიყენო
+1. Vitest -> unit testing, 
+2. Playwright -> e2e testing()
+3. Chrome dev tools
+4. Canvas inspector?
+5. https://github.com/konvajs/konva-devtool
+
+რა თულები დამჭირდება ტესტინგისთვის
+1. Fps counter -> perfomance.now() ? etc
+2. Memory api ქრომში და რისერჩ 
+3. Debug overlay -> აჩვენებს ლეიაუტის შემოხაზ -> თუ კონვას თული არ გამოდგება
+
+

@@ -3,3 +3,5 @@
 3. Modify NodeUtils
 4. Implement tree funcs for NfaNodes
 5. When single node like Symbol -> can't map out on prevOut -> bad
+6. Position meta for patterns
+7. Quantifiers mapping not working properly

@@ -41,28 +41,35 @@ class NodeUtils {
     feedLL(output) {
         if (this.parentTreeNode && this.treeNode) {
             const {
-                mappedIndexes,
+                // mappedIndexes,
                 remainingInputs,
             } = output;
+
+            let mappedIndexes = output.mappedIndexes || {};
 
             console.log('Mapping nfa ->', JSON.stringify({
                 currPatt: this.pattern,
                 parrentPatt: this.parentTreeNode.pattern,
                 parrentOut: this.parentTreeNode.out,
                 mapped: mappedIndexes,
+                out: output.remainingInputs,
             }));
 
-            const mappedOut = [];
+            let mappedOut = [];
 
-            let rem_i = 0;
-            this.parentTreeNode.out.forEach((parentOut, i) => {
-                if (mappedIndexes[i]) {
-                    mappedOut.push([parentOut, remainingInputs[rem_i]]);   
-                    rem_i++;
-                    return;
-                } 
-                mappedOut.push([parentOut, undefined]);
-            });
+            if (output.mappedOut) {
+                mappedOut = output.mappedOut;
+            } else {
+                let rem_i = 0;
+                this.parentTreeNode.out.forEach((parentOut, i) => {
+                    if (mappedIndexes[i]) {
+                        mappedOut.push([parentOut, remainingInputs[rem_i]]);   
+                        rem_i++;
+                        return;
+                    } 
+                    mappedOut.push([parentOut, undefined]);
+                });
+            }
 
             this.treeNode.out = remainingInputs;
             this.treeNode.mappedOut = mappedOut;
@@ -72,17 +79,13 @@ class NodeUtils {
                 remainingInputs,
             } = output;
 
+
+            console.log('LL ROOT', mappedIndexes);
+
             const mappedOut = [];
 
-            let rem_i = 0;
-            this.linkedList.root.out.forEach((selfOut, i) => {
-                if (mappedIndexes[i]) {
-                    mappedOut.push([selfOut, remainingInputs[rem_i]]);   
-                    rem_i++;
-                    return;
-                } 
-                mappedOut.push([selfOut, undefined]);
-            });
+            // FIXME hacky way to map 
+            mappedOut.push([this.treeNode.out[0], remainingInputs[0]]);
 
             // this.linkedList.root.out = remainingInputs;
             this.linkedList.root.mappedOut = mappedOut;
@@ -268,7 +271,7 @@ class Concat extends NodeUtils {
     }
 
     execute(inputs, states) {
-        if (!this.parentTreeNode) {
+        if (!this.parentTreeNode && this.debugTreeEnabled) {
             console.log('set out on ', this.pattern, 'out', inputs);
             this.treeNode.out = inputs;
             this.linkedList.root.out = inputs;
@@ -494,7 +497,7 @@ class Star extends NodeUtils {
             })
         }
         if (this.node) {
-            this.node.parentTreeNode = this.treeNode;
+            this.node.parentTreeNode = this.parentTreeNode || this.treeNode;
             this.node.buildTreeNode();
             this.treeNode['right'] = this.node.treeNode;
         }
@@ -519,11 +522,13 @@ class Star extends NodeUtils {
     execute(inputs, states) {
         const nextStates = [];
         const nextInputs = [];
+        const mappedOut = [];
         const mappedIndexes = {};
 
         // / Option to skip the node entirely (zero occurrences)
         nextStates.push(this.finalState);
         nextInputs.push(inputs[0]);
+        mappedOut.push([inputs[0], inputs[0]]);
         mappedIndexes[0] = true;
 
         // Iterate to handle one or more occurrences of the node
@@ -539,9 +544,12 @@ class Star extends NodeUtils {
                 break; // Stop if the node cannot be matched
             } else {
                 // Add next states and inputs from the node
+                // console.log('Star nodeRes ', i, '=', nodeResult, 'for inputs', nodeInputs);
                 mappedIndexes[i] = true;
                 nextStates.push(this.finalState);
                 nextInputs.push(nodeResult.remainingInputs[0]);
+
+                mappedOut.push([nodeInputs[0], nodeResult.remainingInputs[0]]);
         
                 // Update node states and inputs for the next iteration
                 i++;
@@ -550,7 +558,11 @@ class Star extends NodeUtils {
             }
         }
 
+        console.log('Mappedout', mappedOut);
+
         const out = {
+            mappedIndexes,
+            mappedOut,
             type: this.type,
             nextStates: nextStates,
             remainingInputs: nextInputs,
@@ -605,7 +617,7 @@ class Question extends NodeUtils {
             })
         }
         if (this.node) {
-            this.node.parentTreeNode = this.treeNode;
+            this.node.parentTreeNode = this.parentTreeNode || this.treeNode;
             this.node.buildTreeNode();
             this.treeNode['right'] = this.node.treeNode;
         }
@@ -723,22 +735,24 @@ class Dot extends NodeUtils {
         // Check if there is input available to match
         const nextStates = [];
         const nextInputs = [];
+        const mappedIndexes = {};
         inputs.forEach((input, i) => {
             if (input.length > 0) {
+                mappedIndexes[i] = true;
                 nextStates.push([ this.finalState ]);
                 nextInputs.push(input.slice(1));
             }
         });
 
         const out = {
-            mappedIndexes: { 0: true },
+            mappedIndexes,
             type: this.type,
             nextStates: nextStates, // Move to the final state
             remainingInputs: nextInputs, // Remove the matched character from input
             accepted: nextStates.length > 0 // Accept the match
         };
+
         this.feedLL(out);
-        
         return out;
     }
 }
@@ -785,7 +799,7 @@ class Plus extends NodeUtils {
             })
         }
         if (this.node) {
-            this.node.parentTreeNode = this.treeNode;
+            this.node.parentTreeNode = this.parentTreeNode || this.treeNode;
             this.node.buildTreeNode();
             this.treeNode['right'] = this.node.treeNode;
         }
@@ -810,6 +824,7 @@ class Plus extends NodeUtils {
         let nextStates = [];
         let nextInputs = [];
         const mappedIndexes = {};
+        const mappedOut = [];
         
         let mapped_i = 0;
 
@@ -817,6 +832,7 @@ class Plus extends NodeUtils {
         let nodeResult = this.node.execute(inputs, states);
         
         if (!nodeResult.accepted) {
+            // console.log('Plus node res1: ', nodeResult, 'for', inputs);
             mappedIndexes[mapped_i] = true;
             mapped_i++;
             // If no match occurs initially, + requires at least one match, so fail
@@ -830,6 +846,11 @@ class Plus extends NodeUtils {
         // Accumulate results from the first successful match
         nextStates.push(...nodeResult.nextStates);
         nextInputs.push(...nodeResult.remainingInputs);
+
+        nodeResult.remainingInputs.forEach((remIn, i) => {
+            mappedOut.push([inputs[i], nodeResult.remainingInputs[i]]);
+        })
+        // console.log('Found', nextInputs, 'for', inputs, 'mapped', mappedOut);
 
         // Try to match additional occurrences
         let moreStates = nodeResult.nextStates;
@@ -847,18 +868,27 @@ class Plus extends NodeUtils {
             nextStates.push(...moreResult.nextStates);
             nextInputs.push(...moreResult.remainingInputs);
 
+            nodeResult.remainingInputs.forEach((remIn, i) => {
+                mappedOut.push([moreInputs[i], moreResult.remainingInputs[i]]);
+            })
+
+            // console.log('Plus node res n', mapped_i, '=', nodeResult, 'for', moreInputs);
+
             moreStates = moreResult.nextStates;
             moreInputs = moreResult.remainingInputs;
         }
 
         const out = {
+            mappedOut,
             mappedIndexes,
             type: this.type,
             nextStates: nextStates,
             remainingInputs: nextInputs,
             accepted: true // At least one match was found
         };
-        
+
+        // console.log('Plus RESULt', mappedOut);
+        this.feedLL(out);
         // Return all accumulated states and inputs
         return out;
     }
