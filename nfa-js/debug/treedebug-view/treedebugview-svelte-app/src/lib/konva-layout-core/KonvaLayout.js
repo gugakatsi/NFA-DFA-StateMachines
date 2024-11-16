@@ -1,0 +1,113 @@
+import KonvaLifeCycle from "./KonvaLifecycle";
+
+export default class KonvaLayout extends KonvaLifeCycle {
+
+    constructor(layout, layoutBuilder) {
+        super();
+
+        const {
+            children,
+            height,
+            width,
+            x,
+            y,
+        } = layout;
+
+        this.children = children || [];
+        this.height = height;
+        this.width = width;
+        this.x = x;
+        this.y = y;
+        this.midX = undefined;
+        this.midY = undefined;
+
+        // For layout building
+        this.builtChildren = [];
+        this.layoutBuilder = layoutBuilder;
+        this.filledHeight = 0;
+        this.filledWidth = {};
+
+        // If fixed dimensions set calculated W,H
+        this.calculatedWidth = typeof this.width === 'number' ? this.width : undefined;
+        this.calculatedHeight = typeof this.height === 'number' ? this.height : undefined;
+    }
+
+    sanitizeLayout() {}
+
+    // LifeCycle
+    onCreate() {
+        this.calculateChildrenLayout(this.children);
+    }
+
+    onUpdate() {
+        this.calculateChildrenLayout(this.children);
+    }
+
+    onLayoutUpdate() {
+        this.calculateChildrenLayout(this.children);
+    }
+
+    onVisiblityChange() {
+        this.calculateChildrenVisibility(this.children);
+    }
+
+    onDestroy() {
+        this.destroyChildren(this.children);
+    }
+
+    // Props/Funcs
+    destroyChildren(children) {}
+
+    calculateChildrenLayout(children) {
+        let dynamicHeight = 0;
+        let dynamicWidth = 0;
+
+        console.log('\n--------------------------------\n');
+
+        for (let i = 0; i < children.length; i++) {
+            const child = children[i];
+            const {
+                childrenLayout,
+                sumWidth,
+                sumHeight,
+                maxHeight,
+                minHeight,
+                totalWidth,
+                minWidth,
+                maxWidth,
+            } = this.layoutBuilder.getNodeLayout(i, child, {
+                children: this.children,
+                width: this.width,
+                height: this.height,
+                calculatedWidth: this.calculatedWidth,
+                calculatedHeight: this.calculatedHeight,
+                filledWidth: this.filledWidth,
+                filledHeight: this.filledHeight
+            });
+
+            this.filledWidth[i] = (this.filledWidth[i] || 0) + sumWidth;
+            this.filledHeight += sumHeight;
+
+            this.builtChildren[i] = childrenLayout;
+
+            dynamicHeight += maxHeight;
+            console.log('Append maxHeight', sumHeight);
+            if (totalWidth > dynamicWidth) dynamicWidth = totalWidth;
+        }
+
+        // console.log('Built children', this.builtChildren);
+
+        // If not calculated in the begging
+        // Height = Sum of row heights (each_row's maxHeight)
+        if (!this.calculatedHeight) {
+            this.calculatedHeight = dynamicHeight;
+        }
+        // Width = maxWidth of rows
+        if (!this.calculatedWidth) {
+            this.calculatedWidth = dynamicWidth;
+        }
+    }
+
+    calculateChildrenVisibility(children) {}
+
+}

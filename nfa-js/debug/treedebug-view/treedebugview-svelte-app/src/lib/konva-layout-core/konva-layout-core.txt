@@ -1,0 +1,5 @@
+როლი:
+1. Layout კალკულაციები (Including TextSize)
+2. LifeCycle managament (create, draw, update, updateLayouts...)
+3. Main loop management (create, draw, update)
+4. Main loop -> object pool managament (hashMap of ids ....)
