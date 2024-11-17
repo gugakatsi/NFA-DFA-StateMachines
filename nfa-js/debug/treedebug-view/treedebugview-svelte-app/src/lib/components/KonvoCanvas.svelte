@@ -7,29 +7,34 @@
     let stage, layer;
 
     const initKonvaCanvas = () => {
-        stage = new Konva.Stage({
-            container: 'container',
-            width: 1000,
-            height: 1000,
+      const container = document.querySelector('#canvasContainer');
+
+      const originalWidth = container.offsetWidth;
+      const originalHeight = container.offsetHeight;
+
+      stage = new Konva.Stage({
+            container: 'canvasContainer',
+            width: originalWidth,
+            height: originalHeight,
         });
 
         layer = new Konva.Layer();
 
         const node1 = konvaTreeNode({
-            pattern: '(a|b)oo'
+            pattern: '(a|b)'
         }, {
             x: stage.width() / 2,
             y: stage.height() / 2,
-            width: 250,
+            width: 200,
             height: 250
         });
 
         const node2 = konvaTreeNode({
             pattern: '(a|b)oo'
         }, {
-            x: stage.width() / 4,
-            y: 32,
-            width: 250,
+            x: stage.width() / 2 - 150,
+            y: stage.height() / 6,
+            width: 200,
             height: 250
         });
 
@@ -42,7 +47,24 @@
         // Add layer to stage
         stage.add(layer);
 
-        // Draw layer
+        // resize / responsiveness
+        const onWindowResize = () => {
+          const container = document.querySelector('#canvasContainer');
+          const canvasWidth = container.offsetWidth;
+          const canvasHeight = container.offsetHeight;
+
+          const scaleX = canvasWidth / originalWidth;
+          const scaleY = canvasHeight / originalHeight;
+          const scale = Math.min(scaleX, scaleY); // Use min scale to avoid distortion
+
+          stage.width(canvasWidth);
+          stage.height(canvasHeight);
+          stage.scale({ x: scale, y: scale });
+        };
+
+        window.addEventListener('resize', onWindowResize);
+
+        // Draw layers
         layer.draw();
     };
 
@@ -51,4 +73,4 @@
     });
 </script>
 
-<div id="container" style="border: 1px solid #ccc; width: 100%; height: 1000px;"></div>
+<div id="canvasContainer" style="border: 1px solid #ccc; width: 100%; height: 1000px;"></div>
