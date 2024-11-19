@@ -1,6 +1,7 @@
 class KonvaLayoutUnit {
 
   constructor(defaultValue) {
+    this.cache = {};
     this.defaultValue = defaultValue || 16;
     this.customValues = {
       'default': defaultValue,

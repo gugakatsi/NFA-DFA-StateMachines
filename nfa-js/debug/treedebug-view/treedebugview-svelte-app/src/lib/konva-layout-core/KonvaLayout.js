@@ -32,6 +32,21 @@ export default class KonvaLayout extends KonvaLifeCycle {
         this.calculatedHeight = typeof this.height === 'number' ? this.height : undefined;
     }
 
+    // FIXME handle recalcs?
+    setCoords(x = this.x, y = this.y) {
+        this.x = x;
+        this.y = y;
+    }
+
+    setDimensions(w = this.width, h = this.height) {
+        this.width = w;
+        this.height = h;
+    }
+
+    setChildren(children) {
+        this.children = children;
+    }
+
     sanitizeLayout() {}
 
     // LifeCycle

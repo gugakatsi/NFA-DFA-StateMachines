@@ -112,7 +112,7 @@ describe('Multi comparisons work well, including caching', () => {
     const res = mediaQueryExecutor.execute(mediaQuery2, high);
     expect(res).toBe(mediaQuery2.defaultValue);
   });
-  
+
   test('mediaQuery2 => MATCH_CONTENT via fake iPad', () => {
     const res = mediaQueryExecutor.execute(mediaQuery2, fakeIpad);
     expect(res).toBe(LAYOUT_PROP_TYPES.width.MATCH_CONTENT);

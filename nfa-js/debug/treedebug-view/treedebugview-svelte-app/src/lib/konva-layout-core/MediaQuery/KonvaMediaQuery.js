@@ -1,9 +1,12 @@
 class KonvaMediaQuery {
-  constructor(comparisons, value, bitOperation) {
+  constructor(id, comparisons, value, bitOperation, defaultValue) {
+    this.type = 'mediaQuery';
+    this.id = id; // Doesn't include defaultValue inside it
     this.cache = {};
     this.comparisons = comparisons;
     this.value = value;
     this.bitOperation = bitOperation;
+    this.defaultValue = defaultValue;
   }
 
   setValue(val) {

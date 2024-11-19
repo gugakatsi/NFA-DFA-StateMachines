@@ -1,8 +1,8 @@
 როლი:
 1. მისაწებებელი ობჯექტები: TreeNode, Connection, RegexInput (it's children blocks)
 2. id generation ობჯექტებიზა
-3. Tree building/transforming 
+3. Tree building/transforming
 4. Building/Managing rest of ui (regexInput, windows...)
 5. Being overall mediator with KonvaLayoutCore
-6. All of those objs will use KonvaLifecycles also extend it etc..
-7. 
+6. All of those objs will use KonvaLifecycles also extend it etc...
+7.
