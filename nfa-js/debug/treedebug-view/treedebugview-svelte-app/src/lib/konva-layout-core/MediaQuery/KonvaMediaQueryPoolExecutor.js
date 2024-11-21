@@ -1,7 +1,7 @@
 class KonvaMediaQueryPoolExecutor {
 
   constructor(mediaQueryExecutor, konvaStorage) {
-    this.queryExecturo = mediaQueryExecutor;
+    this.queryExectur = mediaQueryExecutor;
     this.storage = konvaStorage;
   }
 
@@ -9,12 +9,17 @@ class KonvaMediaQueryPoolExecutor {
     const pool = this.storage.mediaQueryPool;
     const cache = this.storage.mediaQueryMap;
 
-    if (cache[screenRes]) return;
-    if (!cache[screenRes]) cache[screenRes] = {};
+    if (cache[screenRes.key]) return;
+    if (!cache[screenRes.key]) cache[screenRes.key] = {};
 
     for (let i = 0; i < pool.length; i++) {
       const mediaQuery = pool[i];
-      cache[screenRes][mediaQuery.id] = this.queryExecturo.execute(mediaQuery.id, mediaQuery);
+      // this.queryExectur.attachDebugger();
+      cache[screenRes.key][mediaQuery.id] = this.queryExectur.execute(
+        mediaQuery.id,
+        mediaQuery.type === 'mediaQueryGroup' ? mediaQuery.queries : [ mediaQuery ],
+        screenRes
+      );
     }
   }
 

@@ -31,6 +31,7 @@ export default class KonvaLayoutBuilder {
         let sumHeight = 0;
         let sumWidth = 0;
         for (let i = 0; i < nodes.length; i++) {
+            if (!nodes[i]) console.log('Node', nodes[i], 'for', index, 'children', children, 'P', parentLayout);
             const node = this.sanitizeNode(nodes[i]);
             const layout = {};
             const widthLayout = this.calculatedWidth({ index, localIndex: i }, node, parentLayout, sumWidth, sumHeight);
@@ -72,7 +73,6 @@ export default class KonvaLayoutBuilder {
             const contentSize = this.measureContentSize(indexMeta, node, parentLayout, sumWidth, sumHeight);
             return contentSize;
         } else if (node.width === LAYOUT_PROP_TYPES.width.PROPORTIONAL) {
-            console.log('Children', parentLayout);
             const contentSize = parentLayout.width === 'MATCH_CONTENT' ?
                 this.measureContentSize(indexMeta, node, parentLayout, sumWidth, sumHeight) : { width: (parentLayout.calculatedWidth + node.diff) / (parentLayout.children[indexMeta.index].length) }; // FIXME children[index].length
             return contentSize;

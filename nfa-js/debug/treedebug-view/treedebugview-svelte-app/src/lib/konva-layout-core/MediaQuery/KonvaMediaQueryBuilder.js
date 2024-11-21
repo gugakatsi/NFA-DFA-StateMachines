@@ -4,6 +4,7 @@ import KonvaMediaQueryComparison from "./KonvaMediaQueryComparison.js";
 class KonvaMediaQueryBuilder {
 
   constructor() {
+    this.id = '';
     this.currentStack = {};
     this.comparisonStack = [];
     this.bitOperation = undefined;
@@ -41,6 +42,7 @@ class KonvaMediaQueryBuilder {
 
   w(w) {
     if (!this.isCurrentStackEmpty()) throw Error('Error building @mediaQuery: cant set dimensions, already set!' + JSON.stringify(this.comparisonStack));
+    this.id += this.id ? `-${w}` : `${w}`;
     this.currentStack['dimension'] = w;
     this.currentStack['dimensionKey'] = 'width';
     return this;
@@ -48,6 +50,7 @@ class KonvaMediaQueryBuilder {
 
   h(h) {
     if (!this.isCurrentStackEmpty()) throw Error('Error building @mediaQuery: cant set dimensions, already set!');
+    this.id += this.id ? `-${h}` : `${h}`;
     this.currentStack['dimension'] = h;
     this.currentStack['dimensionKey'] = 'height';
     return this;
@@ -57,6 +60,7 @@ class KonvaMediaQueryBuilder {
     if (!this.isCurrentStackBitOperationReady()) {
       throw Error('Error building @mediaQuery:Stack is not ready for bitwise operation, not finished');
     }
+    this.id += '-&';
 
     const comparison = new KonvaMediaQueryComparison(
       this.currentStack['operator'],
@@ -76,6 +80,7 @@ class KonvaMediaQueryBuilder {
     if (!this.isCurrentStackBitOperationReady()) {
       throw Error('Error building @mediaQuery:Stack is not ready for bitwise operation, not finished');
     }
+    this.id += '-|';
 
     const comparison = new KonvaMediaQueryComparison(
       this.currentStack['operator'],
@@ -92,26 +97,31 @@ class KonvaMediaQueryBuilder {
   }
 
   more() {
+    this.id += this.id ? '->' : '>';
     this.currentStack['operator'] = '>';
     return this;
   }
 
   moreOrEquals() {
+    this.id += this.id ? '->=' : '>=';
     this.currentStack['operator'] = '>=';
     return this;
   }
 
   less() {
+    this.id += this.id ? '-<' : '<';
     this.currentStack['operator'] = '<';
     return this;
   }
 
   lessOrEquals() {
+    this.id += this.id ? '-<=' : '<=';
     this.currentStack['operator'] = '<=';
     return this;
   }
 
   eq() {
+    this.id += this.id ? '-=' : '=';
     this.currentStack['operator'] = '===';
     return this;
   }
@@ -121,7 +131,8 @@ class KonvaMediaQueryBuilder {
     if (!this.isCurrentStackFinished()) {
       throw Error('Error building @mediaQuery: cant set value for unfinished stack' + JSON.stringify(this.currentStack));
     }
-
+    // finish id
+    this.id += `-${val}`;
     // Push last stack
     this.comparisonStack.push(new KonvaMediaQueryComparison(
       this.currentStack['operator'],
@@ -131,7 +142,7 @@ class KonvaMediaQueryBuilder {
 
     // Create @mediaQuery object
     this.value = val;
-    const mediaQuery = new KonvaMediaQuery(this.comparisonStack, this.value, this.bitOperation);
+    const mediaQuery = new KonvaMediaQuery(this.id, this.comparisonStack, this.value, this.bitOperation);
     this.clear();
     return mediaQuery;
   }
@@ -140,7 +151,8 @@ class KonvaMediaQueryBuilder {
     this.currentStack = {};
     this.comparisonStack = [];
     this.bitOperation = undefined;
-    this.value = undefined;
+    this.value = '';
+    this.id = '';
   }
 
 }

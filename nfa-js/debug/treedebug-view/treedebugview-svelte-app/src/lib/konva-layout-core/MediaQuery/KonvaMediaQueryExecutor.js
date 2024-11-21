@@ -6,14 +6,16 @@ class KonvaMediaQueryExecutor {
     this.debuggerAttached = false;
   }
 
-  execute(mediaQueries, screenResolution) {
-    const { queries, defaultValue } = mediaQueries;
-    let value;
-    for (let i = 0; i < queries.length; i++) {
-      const res = queries[i].execute('generated-id', screenResolution);
-      value = res === null ? (value || defaultValue) : res;
+  execute(id, queries, screenResolution) {
+    let value = null;
 
-      if (this.debuggerAttached) console.log('value', queries[i].execute('generated-id', screenResolution));
+    if (this.debuggerAttached) console.log('this', JSON.stringify(queries), 'pid', id);
+
+    for (let i = 0; i < queries.length; i++) {
+      const res = queries[i].execute(id, screenResolution);
+      if (this.debuggerAttached) console.log('res ->', res, 'for id', id);
+
+      value = (res !== null && res !== undefined) ? res : value;
     }
 
     // disable debug if any

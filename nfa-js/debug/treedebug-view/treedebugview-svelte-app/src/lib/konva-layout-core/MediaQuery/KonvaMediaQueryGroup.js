@@ -4,7 +4,7 @@ class KonvaMediaQueryGroup {
   constructor(storage) {
     this.storage = storage;
 
-    this.id = undefined;
+    this.id = '';
     this.queries = [];
   }
 
@@ -16,6 +16,8 @@ class KonvaMediaQueryGroup {
     this.id += this.id ? '-' : '';
     this.id += mediaQuery.id;
     this.queries.push(mediaQuery);
+
+    return this;
   }
 
   addToPool() {
@@ -23,17 +25,19 @@ class KonvaMediaQueryGroup {
       throw Error('Error adding mediaQueryGroup to pool: not finished group');
     }
 
-    this.storage.addToMediaQueryPool({
+    const mquery = {
       type: 'mediaQueryGroup',
       id: this.id,
-      queries: this.queries,
-    });
+      queries: [...this.queries],
+    };
+    this.storage.addToMediaQueryPool(mquery);
 
     this.clear();
+    return mquery;
   }
 
   clear() {
-    this.id = undefined;
+    this.id = '';
     this.queries = [];
   }
 

@@ -5,6 +5,12 @@ export default class KonvaLayout extends KonvaLifeCycle {
     constructor(layout, layoutBuilder) {
         super();
 
+        this.layout = layout;
+        this.layoutBuilder = layoutBuilder;
+        this.initRoot(layout);
+    }
+
+    initRoot(layout) {
         const {
             children,
             height,
@@ -14,8 +20,8 @@ export default class KonvaLayout extends KonvaLifeCycle {
         } = layout;
 
         this.children = children || [];
-        this.height = height;
-        this.width = width;
+        this.height = typeof height === 'function' ? height() : height;
+        this.width = typeof width === 'function' ? width() : height;
         this.x = x;
         this.y = y;
         this.midX = undefined;
@@ -23,7 +29,6 @@ export default class KonvaLayout extends KonvaLifeCycle {
 
         // For layout building
         this.builtChildren = [];
-        this.layoutBuilder = layoutBuilder;
         this.filledHeight = 0;
         this.filledWidth = {};
 
@@ -51,18 +56,22 @@ export default class KonvaLayout extends KonvaLifeCycle {
 
     // LifeCycle
     onCreate() {
+        this.initRoot(this.layout);
         this.calculateChildrenLayout(this.children);
     }
 
     onUpdate() {
+        this.initRoot(this.layout);
         this.calculateChildrenLayout(this.children);
     }
 
     onLayoutUpdate() {
+        this.initRoot(this.layout);
         this.calculateChildrenLayout(this.children);
     }
 
     onVisiblityChange() {
+        this.initRoot(this.layout);
         this.calculateChildrenVisibility(this.children);
     }
 
@@ -76,8 +85,6 @@ export default class KonvaLayout extends KonvaLifeCycle {
     calculateChildrenLayout(children) {
         let dynamicHeight = 0;
         let dynamicWidth = 0;
-
-        console.log('\n--------------------------------\n');
 
         for (let i = 0; i < children.length; i++) {
             const child = children[i];
@@ -106,7 +113,6 @@ export default class KonvaLayout extends KonvaLifeCycle {
             this.builtChildren[i] = childrenLayout;
 
             dynamicHeight += maxHeight;
-            console.log('Append maxHeight', sumHeight);
             if (totalWidth > dynamicWidth) dynamicWidth = totalWidth;
         }
 
@@ -126,3 +132,4 @@ export default class KonvaLayout extends KonvaLifeCycle {
     calculateChildrenVisibility(children) {}
 
 }
+

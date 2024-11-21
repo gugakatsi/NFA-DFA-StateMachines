@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, beforeAll } from 'vitest';
 
 // 1. მიზნები
 // 2. ხერხები
@@ -8,10 +8,16 @@ import KonvaLayoutBuilder from "../../src/lib/konva-layout-core/KonvaLayoutBuild
 import { LAYOUT_PROP_TYPES } from "../../src/lib/konva-layout-core/KonvaLayoutVars.js";
 import KonvaMediaQueryBuilder from "../../src/lib/konva-layout-core/MediaQuery/KonvaMediaQueryBuilder.js";
 import KonvaMediaQueryExecutor from "../../src/lib/konva-layout-core/MediaQuery/KonvaMediaQueryExecutor.js";
+import KonvaMediaQueryGroup from "../../src/lib/konva-layout-core/MediaQuery/KonvaMediaQueryGroup.js";
+import KonvaStorage from "../../src/lib/konva-layout-core/KonvaStorage.js";
+import konvaMediaQueryPoolExecutor from "../../src/lib/konva-layout-core/MediaQuery/KonvaMediaQueryPoolExecutor.js";
 
 // Builders
+const storage = new KonvaStorage();
 const mediaQueryExecutor = new KonvaMediaQueryExecutor();
 const mediaQueryBuilder = new KonvaMediaQueryBuilder();
+const mediaQueryGroup = new KonvaMediaQueryGroup(storage)
+const mediaQueryPoolExecutor = new konvaMediaQueryPoolExecutor(mediaQueryExecutor, storage)
 
 // MediaQuery objects
 const cardProp1 = mediaQueryBuilder
@@ -45,81 +51,100 @@ const cardProp5 = mediaQueryBuilder
   .lessOrEquals()
   .val(0);
 
+
 // MediaQueries
 // Multi comparisons
-const mediaQuery1 = {
-  'defaultValue': 150,
-  queries: [
-    cardProp1,
-    cardProp3
-  ]
-};
+const mediaQuery1 = mediaQueryGroup
+  .group(cardProp1)
+  .group(cardProp3)
+  .addToPool();
 
-const mediaQuery2 = {
-  'defaultValue': 500,
-   queries: [
-     cardProp2,
-     cardProp3
-   ]
-};
+const mediaQuery2 = mediaQueryGroup
+  .group(cardProp2)
+  .group(cardProp3)
+  .addToPool();
 
-// Single comparison
-const mediaQuery3 = {
-  default: 100,
-  queries: [
-    cardProp3
-  ],
-};
-
-
-console.log('cardProp1 ==>', cardProp3);
+// Single comparisons
+storage.addToMediaQueryPool(cardProp3);
 
 // Resolution
-const veryHigh = { width: 2400, height: 1200 };
-const high = { width: 1900, height: 999 };
-const middle = { width: 1000, height: 1000 };
-const iPad = { width: 768, height: 1024 };
-const fakeIpad = { width: 768, height: 768 };
-const small = { width: 768, height: 400 };
+// Resolutions
+const hdDesktop = {
+  width: 1920,
+  height: 1080,
+  key: '1920x1080'
+};
+// 2k desktop
+const desktop = {
+  width: 2560,
+  height: 1440,
+  key: '2560x1440'
+};
+const laptop = {
+  width: 1366,
+  height: 768,
+  key: '1366x768'
+};
+const iPadMini = {
+  width: 768,
+  height: 1024,
+  key: '768x1024'
+};
+const verySmall = {
+  width: 400,
+  height: 400,
+  key: '400x400',
+}
+
+// Manually execute
+// mediaQueryExecutor.attachDebugger();
+// const mq = mediaQueryExecutor.execute('mq', [ cardProp3 ], verySmall);
+// console.log('MQ => ', mq);
 
 // Basic single comparison testing
+// FIXME add caching tests
+mediaQueryPoolExecutor.executePool(laptop);
+mediaQueryPoolExecutor.executePool(iPadMini);
+mediaQueryPoolExecutor.executePool(hdDesktop);
+mediaQueryPoolExecutor.executePool(verySmall);
+
 describe('Single comparisons work well, including caching', () => {
-  test('mediaQuery3 => defaultValue', () => {
-    const res = mediaQueryExecutor.execute(mediaQuery3, veryHigh);
-    expect(res).toBe(mediaQuery3.defaultValue);
+  test('mediaQuery3 on laptop => null', () => {
+    const res = storage.mediaQueryMap[laptop.key][cardProp3.id];
+    expect(res).toBe(null);
   });
 
   test('mediaQuery3 => 0', () => {
-    const res = mediaQueryExecutor.execute(mediaQuery3, small);
+    console.log('MAP', storage.mediaQueryMap);
+    const res = storage.mediaQueryMap[verySmall.key][cardProp3.id];
     expect(res).toBe(0);
   });
 });
 
 // Multi comparison testing
 describe('Multi comparisons work well, including caching', () => {
-  test('mediaQuery1 => defaultValue', () => {
-    const res = mediaQueryExecutor.execute(mediaQuery1, veryHigh);
-    expect(res).toBe(mediaQuery1.defaultValue);
-  });
-
   test('mediaQuery1 => FILL', () => {
-    mediaQueryExecutor.attachDebugger();
-    const res = mediaQueryExecutor.execute(mediaQuery1, high);
+    const res = storage.mediaQueryMap[laptop.key][mediaQuery1.id];
     expect(res).toBe(LAYOUT_PROP_TYPES.width.FILL);
   });
 
-  test('mediaQuery2 => defaultValue', () => {
-    const res = mediaQueryExecutor.execute(mediaQuery2, high);
-    expect(res).toBe(mediaQuery2.defaultValue);
+  test('mediaQuery1 => null', () => {
+    const res = storage.mediaQueryMap[hdDesktop.key][mediaQuery1.id];
+    expect(res).toBe(null);
   });
 
-  test('mediaQuery2 => MATCH_CONTENT via fake iPad', () => {
-    const res = mediaQueryExecutor.execute(mediaQuery2, fakeIpad);
+  test('mediaQuery2 => MATCH_CONTENT via laptop', () => {
+    const res = storage.mediaQueryMap[laptop.key][mediaQuery2.id];
     expect(res).toBe(LAYOUT_PROP_TYPES.width.MATCH_CONTENT);
   });
 
+  test('mediaQuery2 => null via hdDesktop', () => {
+    const res = storage.mediaQueryMap[hdDesktop.key][mediaQuery2.id];
+    expect(res).toBe(null);
+  });
+
   test('mediaQuery2 => 0 via verySmall', () => {
-    const res = mediaQueryExecutor.execute(mediaQuery2, small);
+    const res = storage.mediaQueryMap[verySmall.key][mediaQuery2.id];
     expect(res).toBe(0);
   });
 });
