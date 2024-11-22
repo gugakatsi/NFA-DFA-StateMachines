@@ -7,13 +7,14 @@ import KonvaLayout from "../../src/lib/konva-layout-core/KonvaLayout.js";
 import KonvaLayoutBuilder from "../../src/lib/konva-layout-core/KonvaLayoutBuilder.js";
 import { LAYOUT_PROP_TYPES } from "../../src/lib/konva-layout-core/KonvaLayoutVars.js";
 import KonvaMediaQueryBuilder from "../../src/lib/konva-layout-core/MediaQuery/KonvaMediaQueryBuilder.js";
-import KonvaLayoutPosition from "../../src/lib/konva-layout-core/KonvaLayoutPosition.js";
+import KonvaLayoutPosition from "../../src/lib/konva-layout-core/LayoutPosition/KonvaLayoutPosition.js";
 import KonvaLayoutUnit from "../../src/lib/konva-layout-core/KonvaLayoutUnit.js";
-import KonvaLayoutDirs from "../../src/lib/konva-layout-core/KonvaLayoutDirs.js";
+import KonvaLayoutDirs from "../../src/lib/konva-layout-core/LayoutPosition/KonvaLayoutDirs.js";
 import KonvaMediaQueryGroup from "../../src/lib/konva-layout-core/MediaQuery/KonvaMediaQueryGroup.js";
 import KonvaStorage from "../../src/lib/konva-layout-core/KonvaStorage.js";
 import KonvaMediaQueryPoolExecutor from "../../src/lib/konva-layout-core/MediaQuery/KonvaMediaQueryPoolExecutor.js";
 import KonvaMediaQueryExecutor from "../../src/lib/konva-layout-core/MediaQuery/KonvaMediaQueryExecutor.js";
+import KonvaLayoutPositionPoolExecutor from "../../src/lib/konva-layout-core/LayoutPosition/KonvaLayoutPositionPoolExecutor.js";
 
 // Resolutions
 const hdDesktop = {
@@ -48,7 +49,8 @@ const mediaQueryGroup = new KonvaMediaQueryGroup(storage);
 const mediaQueryExecutor = new KonvaMediaQueryExecutor();
 const mediaQueryPoolExecutor = new KonvaMediaQueryPoolExecutor(mediaQueryExecutor, storage);
 const layoutDirs = new KonvaLayoutDirs();
-const layoutPosition = new KonvaLayoutPosition(hdDesktop.width, hdDesktop.height, layoutDirs);
+const layoutPosition = new KonvaLayoutPosition(hdDesktop.width, hdDesktop.height, layoutDirs, storage);
+const layoutPositionPoolExecutor = new KonvaLayoutPositionPoolExecutor(storage, layoutPosition);
 const lu = new KonvaLayoutUnit(12);
 
 // Layouts: dashboard dummy
@@ -66,20 +68,35 @@ storage.addToMediaQueryPool(treeNodeWidthMediaQuery);
 storage.addToMediaQueryPool(menuWidthQuery);
 // Execute Pool
 mediaQueryPoolExecutor.executePool(currentRes);
-
-// #1 Tree nodes
-const treeNode1Coords = layoutPosition.fromTop([
-  ['RIGHT', (hdDesktop.width/2) - 150/2], // FIXME @mediaQuery
+// Define positions
+const treeNode1Coords = layoutPosition.fromTop(() => [
+  ['RIGHT', (currentRes.width/2) - (storage.mediaQueryMap[currentRes.key][treeNodeWidthMediaQuery.id] || 150)/2], // FIXME @mediaQuery
   ['DOWN', 32]
 ])
+  .setId('treeNode1')
+  .addToPool();
+const menuCoords = layoutPosition.fromRight(() => [
+  ['LEFT', 32],
+  ['DOWN', 32]
+])
+  .setId('menu')
+  .addToPool();
+const regexIcoords = layoutPosition.fromBottom(() => [
+  ['UP', 64],
+  ['RIGHT', (currentRes.width - 176) / 2]
+])
+  .setId('regexInput')
+  .addToPool(); // FIXME should be calculated during runtime-ish
+
+// #1 Tree nodes
 const treeNode1 = new KonvaLayout({
   height: LAYOUT_PROP_TYPES.height.MATCH_CONTENT,
   width: () => {
-    console.log('CURR RES', currentRes);
-    return storage.mediaQueryMap[currentRes.key][treeNodeWidthMediaQuery.id] || 150; // FIXME me slow
+    return storage.mediaQueryMap[currentRes.key][treeNodeWidthMediaQuery.id] ||
+              lu.getValueFor(lu.convertValueBack(150)); // FIXME me slow
   },
-  x: treeNode1Coords.x,
-  y: treeNode1Coords.y,
+  x: () => storage.layoutPositionMap[currentRes.key]['treeNode1'].x,
+  y: () => storage.layoutPositionMap[currentRes.key]['treeNode1'].y,
   children: [
     {
       x: 0,
@@ -88,7 +105,7 @@ const treeNode1 = new KonvaLayout({
       titleSize: lu.getValueFor(1),
       width: LAYOUT_PROP_TYPES.width.FILL,
       height: LAYOUT_PROP_TYPES.height.MATCH_CONTENT,
-      padding: lu.convertValueBack(16),
+      padding: () => lu.getValueFor(lu.convertValueBack(16)),
       // diff: 0,
       // calcWidth: 150
       // calcHeight: 12 + 32 = 44
@@ -101,7 +118,7 @@ const treeNode1 = new KonvaLayout({
         titleSize: lu.getValueFor(1),
         width: LAYOUT_PROP_TYPES.width.PROPORTIONAL,
         height: LAYOUT_PROP_TYPES.height.MATCH_CONTENT,
-        padding: lu.convertValueBack(16),
+        padding: () => lu.getValueFor(lu.convertValueBack(16)),
         // calcWidth: 150
         // calcHeight: 12 + 32 = 44
       },
@@ -112,7 +129,7 @@ const treeNode1 = new KonvaLayout({
         titleSize: lu.getValueFor(1),
         width: LAYOUT_PROP_TYPES.width.FILL,
         height: LAYOUT_PROP_TYPES.height.MATCH_CONTENT,
-        padding: lu.convertValueBack(16),
+        padding: () => lu.getValueFor(lu.convertValueBack(16)),
         // calcWidth: 150
         // calcHeight: 12 + 32 = 44
       },
@@ -124,22 +141,28 @@ const treeNode1 = new KonvaLayout({
       titleSize: lu.getValueFor(1),
       width: LAYOUT_PROP_TYPES.width.FILL,
       height: LAYOUT_PROP_TYPES.height.MATCH_CONTENT,
-      padding: lu.convertValueBack(16),
+      padding: () => lu.getValueFor(lu.convertValueBack(16)),
       // calcWidth: 150
       // calcHeight: 24 + 32 = 56
     }
   ],
 }, layoutBuilder);
 
-const treeNode2Coords = layoutPosition.fromNode([
-  ['DOWN', 32], // FIXME @mediaQuery
-  ['RIGHT', treeNode1.width/2 + 8]
-], treeNode1);
+const treeNode2Coords = layoutPosition.fromNode(() => ({
+  dirs: [
+    ['DOWN', 32], // FIXME @mediaQuery
+    ['RIGHT', treeNode1.calculatedWidth/2 + 8]
+  ],
+  node: treeNode1
+}))
+  .setId('treeNode2')
+  .addToPool();
+
 const treeNode2 = new KonvaLayout({
   height: LAYOUT_PROP_TYPES.height.MATCH_CONTENT,
-  width: () => storage.mediaQueryMap[currentRes.key][treeNodeWidthMediaQuery.id] || 150,
-  x: treeNode2Coords.x,
-  y: treeNode2Coords.y,
+  width: () => storage.mediaQueryMap[currentRes.key][treeNodeWidthMediaQuery.id] || lu.getValueFor(lu.convertValueBack(150)),
+  x: () => storage.layoutPositionMap[currentRes.key]['treeNode2'].x,
+  y: () => storage.layoutPositionMap[currentRes.key]['treeNode2'].y,
   children: [
     {
       x: 0,
@@ -148,7 +171,7 @@ const treeNode2 = new KonvaLayout({
       titleSize: lu.getValueFor(1),
       width: LAYOUT_PROP_TYPES.width.FILL,
       height: LAYOUT_PROP_TYPES.height.MATCH_CONTENT,
-      padding: lu.convertValueBack(16),
+      padding: () => lu.getValueFor(lu.convertValueBack(16)),
       // diff: 0,
       // calcWidth: 150
       // calcHeight: 12 + 32 = 44
@@ -161,7 +184,7 @@ const treeNode2 = new KonvaLayout({
         titleSize: lu.getValueFor(1),
         width: LAYOUT_PROP_TYPES.width.PROPORTIONAL,
         height: LAYOUT_PROP_TYPES.height.MATCH_CONTENT,
-        padding: lu.convertValueBack(16),
+        padding: () => lu.getValueFor(lu.convertValueBack(16)),
         // calcWidth: 150
         // calcHeight: 12 + 32 = 44
       },
@@ -172,7 +195,7 @@ const treeNode2 = new KonvaLayout({
         titleSize: lu.getValueFor(1),
         width: LAYOUT_PROP_TYPES.width.FILL,
         height: LAYOUT_PROP_TYPES.height.MATCH_CONTENT,
-        padding: lu.convertValueBack(16),
+        padding: () => lu.getValueFor(lu.convertValueBack(16)),
         // calcWidth: 150
         // calcHeight: 12 + 32 = 44
       },
@@ -184,22 +207,28 @@ const treeNode2 = new KonvaLayout({
       titleSize: lu.getValueFor(1),
       width: LAYOUT_PROP_TYPES.width.FILL,
       height: LAYOUT_PROP_TYPES.height.MATCH_CONTENT,
-      padding: lu.convertValueBack(16),
+      padding: () => lu.getValueFor(lu.convertValueBack(16)),
       // calcWidth: 150
       // calcHeight: 24 + 32 = 56
     }
   ]
 }, layoutBuilder);
 
-const treeNode3Coords = layoutPosition.fromNode([
-  ['DOWN', 32], // FIXME @mediaQuery
-  ['LEFT', (treeNode1.width/2) + 8]
-], treeNode1);
+const treeNode3Coords = layoutPosition.fromNode(() => ({
+  dirs: [
+    ['DOWN', 32], // FIXME @mediaQuery
+    ['LEFT', (treeNode1.calculatedWidth/2) + 8]
+  ],
+  node: treeNode1
+}))
+  .setId('treeNode3')
+  .addToPool();
+
 const treeNode3 = new KonvaLayout({
   height: LAYOUT_PROP_TYPES.height.MATCH_CONTENT,
-  width: () => storage.mediaQueryMap[currentRes.key][treeNodeWidthMediaQuery.id] || 150,
-  x: treeNode3Coords.x,
-  y: treeNode3Coords.y,
+  width: () => storage.mediaQueryMap[currentRes.key][treeNodeWidthMediaQuery.id] || lu.getValueFor(lu.convertValueBack(150)),
+  x: () => storage.layoutPositionMap[currentRes.key]['treeNode3'].x,
+  y: () => storage.layoutPositionMap[currentRes.key]['treeNode3'].y,
   children: [
     {
       x: 0,
@@ -208,7 +237,7 @@ const treeNode3 = new KonvaLayout({
       titleSize: lu.getValueFor(1),
       width: LAYOUT_PROP_TYPES.width.FILL,
       height: LAYOUT_PROP_TYPES.height.MATCH_CONTENT,
-      padding: lu.convertValueBack(16),
+      padding: () => lu.getValueFor(lu.convertValueBack(16)),
       // diff: 0,
       // calcWidth: 150
       // calcHeight: 12 + 32 = 44
@@ -221,7 +250,7 @@ const treeNode3 = new KonvaLayout({
         titleSize: lu.getValueFor(1),
         width: LAYOUT_PROP_TYPES.width.FILL,
         height: LAYOUT_PROP_TYPES.height.MATCH_CONTENT,
-        padding: lu.convertValueBack(16),
+        padding: () => lu.getValueFor(lu.convertValueBack(16)),
         // calcWidth: 150
         // calcHeight: 12 + 32 = 44
       },
@@ -233,7 +262,7 @@ const treeNode3 = new KonvaLayout({
       titleSize: lu.getValueFor(1),
       width: LAYOUT_PROP_TYPES.width.FILL,
       height: LAYOUT_PROP_TYPES.height.MATCH_CONTENT,
-      padding: lu.convertValueBack(16),
+      padding: () => lu.getValueFor(lu.convertValueBack(16)),
       // calcWidth: 150
       // calcHeight: 24 + 32 = 56
     }
@@ -241,76 +270,65 @@ const treeNode3 = new KonvaLayout({
 }, layoutBuilder);
 
 // #2 RegexInput
-const regexIcoords = layoutPosition.fromBottom([
-  ['UP', 64],
-  ['RIGHT', (hdDesktop.width - 176) / 2]
-]); // FIXME should be calculated during runtime-ish
-
-console.log('REGEX_I COORDS', regexIcoords, 'for', currentRes);
-
 const regexInput = new KonvaLayout({
   id: 'generated-id',
-  x: regexIcoords.x, // FIXME possibly: instead calculating during runtime => calculate after layout => set x, y => then renderer will take it
-  y: regexIcoords.y,
+  x: () => storage.layoutPositionMap[currentRes.key]['regexInput'].x,
+  y: () => storage.layoutPositionMap[currentRes.key]['regexInput'].y,
   width: 'MATCH_CONTENT',
-  height: lu.convertValueBack(35),
+  height: () => lu.getValueFor(lu.convertValueBack(35)),
   children: [
-    {
-      x: 0,
-      y: 0,
-      title: 'a',
-      titleSize: lu.getValueFor(1),
-      width: LAYOUT_PROP_TYPES.width.MATCH_CONTENT,
-      height: LAYOUT_PROP_TYPES.height.FILL,
-      padding: lu.convertValueBack(16),
-      // diff: 0,
-    },
-    {
-      x: 0,
-      y: 0,
-      title: 'b',
-      titleSize: lu.getValueFor(1),
-      width: LAYOUT_PROP_TYPES.width.MATCH_CONTENT,
-      height: LAYOUT_PROP_TYPES.height.FILL,
-      padding: lu.convertValueBack(16),
-      // diff: 0,
-    },
-    {
-      x: 0,
-      y: 0,
-      title: '.',
-      titleSize: lu.getValueFor(1),
-      width: LAYOUT_PROP_TYPES.width.MATCH_CONTENT,
-      height: LAYOUT_PROP_TYPES.height.FILL,
-      padding: lu.convertValueBack(16),
-      // diff: 0,
-    },
-    {
-      x: 0,
-      y: 0,
-      title: '*',
-      titleSize: lu.getValueFor(1),
-      width: LAYOUT_PROP_TYPES.width.MATCH_CONTENT,
-      height: LAYOUT_PROP_TYPES.height.FILL,
-      padding: lu.convertValueBack(16),
-      // diff: 0,
-    }
+    [
+      {
+        x: 0,
+        y: 0,
+        title: 'a',
+        titleSize: lu.getValueFor(1),
+        width: LAYOUT_PROP_TYPES.width.MATCH_CONTENT,
+        height: LAYOUT_PROP_TYPES.height.FILL,
+        padding: () => lu.getValueFor(lu.convertValueBack(16)),
+        // diff: 0,
+      },
+      {
+        x: 0,
+        y: 0,
+        title: 'b',
+        titleSize: lu.getValueFor(1),
+        width: LAYOUT_PROP_TYPES.width.MATCH_CONTENT,
+        height: LAYOUT_PROP_TYPES.height.FILL,
+        padding: () => lu.getValueFor(lu.convertValueBack(16)),
+        // diff: 0,
+      },
+      {
+        x: 0,
+        y: 0,
+        title: '.',
+        titleSize: lu.getValueFor(1),
+        width: LAYOUT_PROP_TYPES.width.MATCH_CONTENT,
+        height: LAYOUT_PROP_TYPES.height.FILL,
+        padding: () => lu.getValueFor(lu.convertValueBack(16)),
+        // diff: 0,
+      },
+      {
+        x: 0,
+        y: 0,
+        title: '*',
+        titleSize: lu.getValueFor(1),
+        width: LAYOUT_PROP_TYPES.width.MATCH_CONTENT,
+        height: LAYOUT_PROP_TYPES.height.FILL,
+        padding: () => lu.getValueFor(lu.convertValueBack(16)),
+        // diff: 0,
+      }
+    ],
   ],
 }, layoutBuilder);
 
 // #3 Menu
-const menuCoords = layoutPosition.fromRight([
-  ['LEFT', 32],
-  ['DOWN', 32]
-]);
-console.log('MENU_COORDS', menuCoords);
-
 const menu = new KonvaLayout({
   id: 'generated-id',
-  x: menuCoords.x,
-  y: menuCoords.y,
-  width: () => storage.mediaQueryMap[currentRes.key][menuWidthQuery.id] || 200,
-  height: lu.convertValueBack(35),
+  x: () => storage.layoutPositionMap[currentRes.key]['menu'].x,
+  y: () => storage.layoutPositionMap[currentRes.key]['menu'].y,
+  width: () => storage.mediaQueryMap[currentRes.key][menuWidthQuery.id] || lu.getValueFor(lu.convertValueBack(200)),
+  height: () => lu.getValueFor(lu.convertValueBack(35)),
   children: [
     {
       x: 0,
@@ -319,7 +337,7 @@ const menu = new KonvaLayout({
       titleSize: lu.getValueFor(1),
       width: LAYOUT_PROP_TYPES.width.FILL,
       height: LAYOUT_PROP_TYPES.height.MATCH_CONTENT,
-      padding: lu.convertValueBack(16),
+      padding: () => lu.getValueFor(lu.convertValueBack(16)),
       children: [],
       // diff: 0,
     },
@@ -331,7 +349,7 @@ const menu = new KonvaLayout({
         titleSize: lu.getValueFor(1),
         width: LAYOUT_PROP_TYPES.width.FILL,
         height: LAYOUT_PROP_TYPES.height.MATCH_CONTENT,
-        padding: lu.convertValueBack(16),
+        padding: () => lu.getValueFor(lu.convertValueBack(16)),
         // diff: 0,
       },
       {
@@ -341,7 +359,7 @@ const menu = new KonvaLayout({
         titleSize: lu.getValueFor(1),
         width: LAYOUT_PROP_TYPES.width.FILL,
         height: LAYOUT_PROP_TYPES.height.MATCH_CONTENT,
-        padding: lu.convertValueBack(16),
+        padding: () => lu.getValueFor(lu.convertValueBack(16)),
         // diff: 0,
       },
     ],
@@ -353,7 +371,7 @@ const menu = new KonvaLayout({
         titleSize: lu.getValueFor(1),
         width: LAYOUT_PROP_TYPES.width.FILL,
         height: LAYOUT_PROP_TYPES.height.MATCH_CONTENT,
-        padding: lu.convertValueBack(16),
+        padding: () => lu.getValueFor(lu.convertValueBack(16)),
         // diff: 0,
       },
       {
@@ -363,7 +381,7 @@ const menu = new KonvaLayout({
         titleSize: lu.getValueFor(1),
         width: LAYOUT_PROP_TYPES.width.FILL,
         height: LAYOUT_PROP_TYPES.height.MATCH_CONTENT,
-        padding: lu.convertValueBack(16),
+        padding: () => lu.getValueFor(lu.convertValueBack(16)),
         // diff: 0,
       }
     ]
@@ -373,13 +391,15 @@ const menu = new KonvaLayout({
 describe('treeNodes on DESKTOP resolution', () => {
   beforeAll(() => {
     // change res
-    currentRes = desktop2k;
+    currentRes = hdDesktop;
     // Calc mediaQueries
     mediaQueryPoolExecutor.executePool(currentRes);
+    layoutPositionPoolExecutor.executePool(currentRes);
 
     // FIXME => move this 1 parent
     // onCreate of nodes
     treeNode1.onCreate();
+    layoutPositionPoolExecutor.executePool(currentRes); // FIXME: Cause we have no cache anymore and treeNode2,3 is based on treeNode1 x, y
     treeNode2.onCreate();
     treeNode3.onCreate();
   });
@@ -396,7 +416,7 @@ describe('treeNodes on DESKTOP resolution', () => {
     expect(treeNode1.builtChildren[0]).toBeDefined();
   });
 
-  test('treeNode1 x, y: 425, 32', () => {
+  test('treeNode1 x, y: 885, 32', () => {
     const xy = { x: treeNode1.x, y: treeNode1.y };
     expect(xy).toStrictEqual({ x: 885, y: 32 })
   });
@@ -435,9 +455,10 @@ describe('treeNodes on DESKTOP resolution', () => {
 describe('regexInput, Menu on DESKTOP resolution', () => {
   beforeAll(() => {
     // change res
-    currentRes = desktop2k;
+    currentRes = hdDesktop;
     // Calc mediaQueries
     mediaQueryPoolExecutor.executePool(currentRes);
+    layoutPositionPoolExecutor.executePool(currentRes);
 
     // FIXME => move this 1 parent
     // onCreate of nodes
@@ -472,8 +493,8 @@ describe('regexInput, Menu on DESKTOP resolution', () => {
     expect(menu.calculatedHeight).toBeDefined();
   });
 
-  test('menu builtChildren[0] height: 200', () => {
-    expect(menu.builtChildren[0].calculatedWidth).toBe(200);
+  test('menu builtChildren[0][0] height: 200', () => {
+    expect(menu.builtChildren[0][0].calculatedWidth).toBe(200);
   });
 
   test('menu x, y: x, y', () => {
@@ -488,14 +509,16 @@ describe('treeNodes on IPAD-MINI resolution', () => {
     currentRes = iPadMini;
     // Calc mediaQueries
     mediaQueryPoolExecutor.executePool(currentRes);
+    layoutPositionPoolExecutor.executePool(currentRes);
     // FIXME => move this 1 parent
     // onCreate of nodes
     treeNode1.onCreate();
+    layoutPositionPoolExecutor.executePool(currentRes); // FIXME: Cause we have no cache anymore and treeNode2,3 is based on treeNode1 x, y
     treeNode2.onCreate();
     treeNode3.onCreate();
   });
 
-  test('treeNode1 width: 150', () => {
+  test('treeNode1 width: 125', () => {
     console.log('Map', storage.mediaQueryMap);
     expect(treeNode1.calculatedWidth).toBe(125);
   });
@@ -508,12 +531,12 @@ describe('treeNodes on IPAD-MINI resolution', () => {
     expect(treeNode1.builtChildren[0]).toBeDefined();
   });
 
-  test('treeNode1 x, y: 150', () => {
+  test('treeNode1 x, y: 321.5, 32', () => {
     const xy = { x: treeNode1.x, y: treeNode1.y };
-    expect(xy).toBe({ x: 321.5, y: 32 })
+    expect(xy).toStrictEqual({ x: 321.5, y: 32 })
   });
 
-  test('treeNode2 width: 150', () => {
+  test('treeNode2 width: 125', () => {
     expect(treeNode2.calculatedWidth).toBe(125);
   });
 
@@ -525,9 +548,9 @@ describe('treeNodes on IPAD-MINI resolution', () => {
     expect(treeNode2.builtChildren[0]).toBeDefined();
   });
 
-  test('treeNode2 x, y: 150', () => {
+  test('treeNode2 x, y: 392, 64', () => {
     const xy = { x: treeNode2.x, y: treeNode2.y };
-    expect(xy).toBe({ x: 392, y: 64 })
+    expect(xy).toStrictEqual({ x: 392, y: 64 })
   });
 
   test('treeNode3 width: 125', () => {
@@ -538,9 +561,9 @@ describe('treeNodes on IPAD-MINI resolution', () => {
     expect(treeNode3.calculatedHeight).toBeDefined();
   });
 
-  test('treeNode3 x, y: 150', () => {
+  test('treeNode3 x, y: 251, 64', () => {
     const xy = { x: treeNode3.x, y: treeNode3.y };
-    expect(xy).toBe({ x: 251, y: 64 })
+    expect(xy).toStrictEqual({ x: 251, y: 64 })
   });
 });
 
@@ -551,6 +574,9 @@ describe('regexInput, Menu on IPAD-MINI resolution', () => {
 
     // Calc mediaQueries
     mediaQueryPoolExecutor.executePool(currentRes);
+    layoutPositionPoolExecutor.executePool(currentRes);
+
+    console.log('POOl222', storage.layoutPositionMap);
 
     // FIXME => move this 1 parent
     // onCreate of nodes
@@ -558,8 +584,8 @@ describe('regexInput, Menu on IPAD-MINI resolution', () => {
     regexInput.onCreate();
   });
 
-  test('regexInput width: 150', () => {
-    expect(regexInput.calculatedWidth).toBe(150);
+  test('regexInput width: 176', () => {
+    expect(regexInput.calculatedWidth).toBe(176);
   });
 
   test('regexInput height: defined', () => {
@@ -570,9 +596,9 @@ describe('regexInput, Menu on IPAD-MINI resolution', () => {
     expect(regexInput.builtChildren[0]).toBeDefined();
   });
 
-  test('regexInput x, y: 150', () => {
+  test('regexInput x, y: 424, 960', () => {
     const xy = { x: regexInput.x, y: regexInput.y };
-    expect(xy).toBe({ x: 424, y: 960 })
+    expect(xy).toStrictEqual({ x: 296, y: 960 })
   });
 
   test('menu width: 150', () => {
@@ -587,8 +613,52 @@ describe('regexInput, Menu on IPAD-MINI resolution', () => {
     expect(menu.builtChildren[0]).toBeDefined();
   });
 
-  test('menu x, y: 150', () => {
+  test('menu x, y: 736, 32', () => {
     const xy = { x: menu.x, y: menu.y };
-    expect(xy).toBe({ x: 736, y: 32 })
+    expect(xy).toStrictEqual({ x: 736, y: 32 })
   });
 });
+
+describe('Recalculates correctly after default changing LU', () => {
+  beforeAll(() => {
+    lu.setDefaultValue(10);
+
+    // change res
+    currentRes = hdDesktop;
+
+    // Calc mediaQueries
+    mediaQueryPoolExecutor.executePool(currentRes);
+    layoutPositionPoolExecutor.executePool(currentRes);
+
+    // onCreate of nodes
+    treeNode1.onCreate();
+    menu.onCreate();
+    regexInput.onCreate();
+
+    console.log('DEFAULT LU', lu.defaultValue);
+  });
+
+  test('TreeNode width: 150', () => {
+    expect(treeNode1.calculatedWidth).toBe(150);
+  });
+
+  test('TreeNode 1st child padding 16', () => {
+    expect(treeNode1.builtChildren[0][0].calculatedPadding).toBe(16);
+  });
+
+  test('regexInput width: 176', () => {
+    expect(regexInput.calculatedWidth).toBe(176);
+  });
+
+  test('regexInput height: 35', () => {
+    expect(regexInput.calculatedHeight).toBe(35);
+  });
+
+  test('menu width: 150', () => {
+    expect(menu.calculatedWidth).toBe(200);
+  });
+
+  test('menu height: 150', () => {
+    expect(menu.calculatedHeight).toBeDefined();
+  });
+})

@@ -6,8 +6,8 @@ import { describe, expect, test, beforeAll } from 'vitest';
 import KonvaLayout from "../../src/lib/konva-layout-core/KonvaLayout.js";
 import KonvaLayoutBuilder from "../../src/lib/konva-layout-core/KonvaLayoutBuilder.js";
 import { LAYOUT_PROP_TYPES } from "../../src/lib/konva-layout-core/KonvaLayoutVars.js";
-import KonvaLayoutPosition from "../../src/lib/konva-layout-core/KonvaLayoutPosition.js";
-import KonvaLayoutDirs from "../../src/lib/konva-layout-core/KonvaLayoutDirs.js";
+import KonvaLayoutPosition from "../../src/lib/konva-layout-core/LayoutPosition/KonvaLayoutPosition.js";
+import KonvaLayoutDirs from "../../src/lib/konva-layout-core/LayoutPosition/KonvaLayoutDirs.js";
 
 // TODO: Add test with layoutCalculation + positioning
 const layoutBuilder = new KonvaLayoutBuilder();
@@ -59,27 +59,33 @@ const menuDummy = {
 };
 
 describe('Layout positing works well for screen offsets => including resolution changes', () => {
-  test('treeNode1 coords => { X: 0, y: 0 }', () => {
-    const coords = layoutPosition.fromTop([
+  test('treeNode1 coords => { X: 0, y: 0 }', () => { // FIXME references to screenWidth?
+    const coords = layoutPosition.fromTop(() => [
       ['RIGHT', (resolution1.width / 2) - treeNode1Dummy.width/2],
       ['DOWN', 32]
-    ]);
+    ]).getCoords();
     expect(coords).toStrictEqual({ x: 425, y: 32 });
   });
 
   test('treeNode2 coords => { X: 0, y: 0 }', () => {
-    const coords = layoutPosition.fromNode([
-      ['DOWN', 32],
-      ['RIGHT', treeNode1Dummy.width/2 + 8]
-    ], treeNode1Dummy);
+    const coords = layoutPosition.fromNode(() => ({
+      dirs: [
+        ['DOWN', 32],
+        ['RIGHT', treeNode1Dummy.width/2 + 8]
+      ],
+      node: treeNode1Dummy
+    })).getCoords();
     expect(coords).toStrictEqual({ x: 508, y: 64 });
   });
 
   test('treeNode3 coords => { X: 0, y: 0 }', () => {
-    const coords = layoutPosition.fromNode([
-      ['DOWN', 32],
-      ['LEFT', (treeNode1Dummy.width/2) + 8]
-    ], treeNode1Dummy);
+    const coords = layoutPosition.fromNode(() => ({
+      dirs: [
+        ['DOWN', 32],
+        ['LEFT', (treeNode1Dummy.width/2) + 8]
+      ],
+      node: treeNode1Dummy
+    })).getCoords();
     expect(coords).toStrictEqual({ x: 342, y: 64 });
   });
 
@@ -87,26 +93,32 @@ describe('Layout positing works well for screen offsets => including resolution 
   layoutPosition.setDimension(ipadResolution.width, ipadResolution.height);
 
   test('treeNode1 on iPad coords => { X: 0, y: 0 }', () => {
-    const coords = layoutPosition.fromTop([
+    const coords = layoutPosition.fromTop(() => [
       ['RIGHT', (ipadResolution.width / 2) - treeNode1Dummy.width/2],
       ['DOWN', 32]
-    ]);
+    ]).getCoords();
     expect(coords).toStrictEqual({ x: 309, y: 32 });
   });
 
   test('treeNode2 on iPad coords => { X: 0, y: 0 }', () => {
-    const coords = layoutPosition.fromNode([
+    const coords = layoutPosition.fromNode(() => ({
+      dirs: [
         ['DOWN', 32],
         ['RIGHT', treeNode1Dummy.width/2 + 8],
-    ], treeNode1iPadDummy);
+      ],
+      node: treeNode1iPadDummy
+    })).getCoords();
     expect(coords).toStrictEqual({ x: 392, y: 64 });
   });
 
   test('treeNode3 on iPad coords => { X: 0, y: 0 }', () => {
-    const coords = layoutPosition.fromNode([
-      ['DOWN', 32],
-      ['LEFT', treeNode1Dummy.width/2 + 8],
-    ], treeNode1iPadDummy);
+    const coords = layoutPosition.fromNode(() => ({
+      dirs: [
+        ['DOWN', 32],
+        ['LEFT', treeNode1Dummy.width/2 + 8],
+      ],
+      node: treeNode1iPadDummy
+    })).getCoords();
     expect(coords).toStrictEqual({ x: 226, y: 64 });
   });
 });
@@ -117,18 +129,18 @@ describe('Layout positing works well for node offsets => including resolution ch
   });
 
   test('regexInput coords => { X: 0, y: 0 }', () => {
-    const coords = layoutPosition.fromBottom([
+    const coords = layoutPosition.fromBottom(() => [
       ['UP', 64],
       ['RIGHT', (resolution1.width - regexInputDummy.width) / 2]
-    ]);
+    ]).getCoords();
     expect(coords).toStrictEqual({ x: 412, y: 436 });
   });
 
   test('menu coords => { X: 0, y: 0 }', () => {
-    const coords = layoutPosition.fromRight([
+    const coords = layoutPosition.fromRight(() => [
       ['LEFT', 32],
       ['DOWN', 32]
-    ]);
+    ]).getCoords();
     expect(coords).toStrictEqual({ x: resolution1.width - 32, y: 32 });
   });
 
@@ -137,20 +149,20 @@ describe('Layout positing works well for node offsets => including resolution ch
   test('regexInput on iPad coords => { X: 0, y: 0 }', () => {
     layoutPosition.setDimension(ipadResolution.width, ipadResolution.height);
 
-    const coords = layoutPosition.fromBottom([
+    const coords = layoutPosition.fromBottom(() => [
       ['UP', 64],
       ['RIGHT', (ipadResolution.width - regexInputDummy.width) / 2]
-    ]);
+    ]).getCoords();
     expect(coords).toStrictEqual({ x: 296, y: 960 });
   });
 
   test('menu on iPad coords => { X: 0, y: 0 }', () => {
     layoutPosition.setDimension(ipadResolution.width, ipadResolution.height);
 
-    const coords = layoutPosition.fromRight([
+    const coords = layoutPosition.fromRight(() => [
       ['LEFT', 32],
       ['DOWN', 32]
-    ]);
+    ]).getCoords();
     expect(coords).toStrictEqual({ x: 736, y: 32 });
   });
 });

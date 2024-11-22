@@ -7,11 +7,11 @@ export default class KonvaLayout extends KonvaLifeCycle {
 
         this.layout = layout;
         this.layoutBuilder = layoutBuilder;
-        this.initRoot(layout);
     }
 
     initRoot(layout) {
         const {
+            id,
             children,
             height,
             width,
@@ -19,11 +19,12 @@ export default class KonvaLayout extends KonvaLifeCycle {
             y,
         } = layout;
 
+        this.id = id;
         this.children = children || [];
         this.height = typeof height === 'function' ? height() : height;
-        this.width = typeof width === 'function' ? width() : height;
-        this.x = x;
-        this.y = y;
+        this.width = typeof width === 'function' ? width() : width;
+        this.x = typeof x === 'function' ? x() : x;
+        this.y = typeof y === 'function' ? y() : y;
         this.midX = undefined;
         this.midY = undefined;
 
@@ -98,6 +99,7 @@ export default class KonvaLayout extends KonvaLifeCycle {
                 minWidth,
                 maxWidth,
             } = this.layoutBuilder.getNodeLayout(i, child, {
+                id: this.id,
                 children: this.children,
                 width: this.width,
                 height: this.height,

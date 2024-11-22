@@ -7,10 +7,18 @@ export default class KonvaLayoutBuilder {
     }
 
     sanitizeNode(node) {
+        if (node.padding && typeof node.padding === 'function') {
+            node.calculatedPadding = node.padding();
+        }
+        if (node.diff && typeof node.diff === 'function') {
+            node.calculatedDiff = node.diff();
+        }
         return {
             ...node,
             padding: node.padding || 0,
-            diff: node.diff || 0
+            calculatedPadding: node.calculatedPadding || node.padding || 0,
+            diff: node.diff || 0,
+            calculatedDiff: node.calculatedDiff || node.diff || 0
         };
     }
 
@@ -31,7 +39,6 @@ export default class KonvaLayoutBuilder {
         let sumHeight = 0;
         let sumWidth = 0;
         for (let i = 0; i < nodes.length; i++) {
-            if (!nodes[i]) console.log('Node', nodes[i], 'for', index, 'children', children, 'P', parentLayout);
             const node = this.sanitizeNode(nodes[i]);
             const layout = {};
             const widthLayout = this.calculatedWidth({ index, localIndex: i }, node, parentLayout, sumWidth, sumHeight);
@@ -119,8 +126,8 @@ export default class KonvaLayoutBuilder {
 
             const contentSize = {
                 childrenLayouts,
-                width: maxWidth + node.padding * 2,
-                height: maxHeight + node.padding * 2,
+                width: maxWidth + node.calculatedPadding * 2,
+                height: maxHeight + node.calculatedPadding * 2,
             };
             // this.cache[cacheKey] = contentSize;
 
@@ -129,14 +136,17 @@ export default class KonvaLayoutBuilder {
             // #1. Multiply titleLength * titleSize => for width = shrink to max width considering padding => height = after calculating width, shrink to height if any considering padding.
             // #2.
             const titleSize = node.title.length * node.titleSize;
+
+
             const width = parentLayout.calculatedWidth ?
-                Math.min(titleSize, parentLayout.calculatedWidth - node.padding*2) : (titleSize + node.padding*2);
+                Math.min(titleSize, parentLayout.calculatedWidth - node.calculatedPadding*2) : (titleSize + node.calculatedPadding*2);
+            console.log('TitleSize for', node.title, '=', titleSize, 'W', width, 'P = ', parentLayout.id);
             const height = parentLayout.calculatedHeight ?
-                Math.min(titleSize, parentLayout.calculatedHeight - node.padding*2) :
+                Math.min(titleSize, parentLayout.calculatedHeight - node.calculatedPadding*2) :
                     (
-                        width === titleSize + node.padding*2 ?
-                            node.titleSize + node.padding*2 :
-                            node.padding*2 + (Math.ceil(titleSize/width) * node.titleSize)
+                        width === titleSize + node.calculatedPadding*2 ?
+                            node.titleSize + node.calculatedPadding*2 :
+                            node.calculatedPadding*2 + (Math.ceil(titleSize/width) * node.titleSize)
                     );
 
             return {
@@ -144,12 +154,12 @@ export default class KonvaLayoutBuilder {
                 width,
                 height
             };
-        } else if (!node.children && !node.title && node.padding) {
+        } else if (!node.children && !node.title && node.calculatedPadding) {
             // #1. Width and height is just padding
             return {
                 childrenLayouts: [],
-                width: node.padding,
-                height: node.padding,
+                width: node.calculatedPadding,
+                height: node.calculatedPadding,
             };
         }
 

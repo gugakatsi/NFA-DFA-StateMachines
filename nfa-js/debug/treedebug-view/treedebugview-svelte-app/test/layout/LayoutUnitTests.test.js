@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
 
 // 1. მიზნები
 // 2. ხერხები
@@ -10,37 +10,37 @@ import { LAYOUT_PROP_TYPES } from "../../src/lib/konva-layout-core/KonvaLayoutVa
 // LayoutBuilder
 const layoutBuilder = new KonvaLayoutBuilder();
 
+/*
+  Fixed dimensions of parent
+  -------
+  |     |
+  -------
+*/
+const cellLayout = new KonvaLayout({
+  id: 'cellLayoutId',
+  x: 0,
+  y: 0,
+  width: 100,
+  height: 50,
+  children: [
+    {
+      x: 0,
+      y: 0,
+      title: 'Hello',
+      titleSize: 12,
+      width: LAYOUT_PROP_TYPES.width.MATCH_CONTENT,
+      height: LAYOUT_PROP_TYPES.height.FILL,
+      // padding: 0,
+      // diff: 0,
+    }
+  ],
+}, layoutBuilder);
+
 describe('Very basic cells: fixed dimensions, multiple nested fields', () => {
   // init objects
-
-  /*
-    Fixed dimensions of parent
-    -------
-    |     |
-    -------
-  */
-  const cellLayout = new KonvaLayout({
-    id: 'generated-id',
-    x: 0,
-    y: 0,
-    width: 100,
-    height: 50,
-    children: [
-      {
-        x: 0,
-        y: 0,
-        title: 'Hello',
-        titleSize: 12,
-        width: LAYOUT_PROP_TYPES.width.MATCH_CONTENT,
-        height: LAYOUT_PROP_TYPES.height.FILL,
-        // padding: 0,
-        // diff: 0,
-      }
-    ],
-  }, layoutBuilder);
-
-  // onCreate
-  cellLayout.onCreate();
+  beforeAll(() => {
+    cellLayout.onCreate();
+  });
 
   test('Fixed dimension single cell: single built children', () => {
     // test
@@ -52,8 +52,9 @@ describe('Very basic cells: fixed dimensions, multiple nested fields', () => {
     expect(cellLayout.filledHeight).toBe(50);
   });
 
-  test('Fixed dimension single cell: content is textLen*textSize + padding', () => {
+  test('Fixed dimension single cell: content width = textLen*textSize + padding', () => {
     // test
+    console.log('CELLL', cellLayout.width);
     expect(cellLayout.builtChildren[0][0].calculatedWidth).toBe(60);
   });
 
