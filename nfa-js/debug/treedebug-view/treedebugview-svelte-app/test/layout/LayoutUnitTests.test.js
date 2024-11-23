@@ -53,8 +53,6 @@ describe('Very basic cells: fixed dimensions, multiple nested fields', () => {
   });
 
   test('Fixed dimension single cell: content width = textLen*textSize + padding', () => {
-    // test
-    console.log('CELLL', cellLayout.width);
     expect(cellLayout.builtChildren[0][0].calculatedWidth).toBe(60);
   });
 

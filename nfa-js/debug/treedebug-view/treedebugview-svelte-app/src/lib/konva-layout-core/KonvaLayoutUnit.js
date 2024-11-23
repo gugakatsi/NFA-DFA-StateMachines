@@ -1,6 +1,9 @@
-class KonvaLayoutUnit {
+import AttachLogCat from "../logger/AttachLogCat.js";
+
+class KonvaLayoutUnit  extends AttachLogCat {
 
   constructor(defaultValue) {
+    super();
     this.cache = {};
     this.defaultValue = defaultValue || 16;
     this.customValues = {
@@ -11,15 +14,20 @@ class KonvaLayoutUnit {
   setDefaultValue(defaultValue) {
     this.defaultValue = defaultValue;
     this.customValues['default'] = defaultValue;
+
+    this.isAllDebugEnabled(this);
+    this.isKeyInDebugEnabled('setDefaultValue', this);
   }
 
   setCustomValue(key, defaultValue) {
     this.customValues[key] = defaultValue;
+
+    this.isAllDebugEnabled(this);
+    this.isKeyInDebugEnabled('setCustomValue', this);
   }
 
   getValueFor(quantity, key = 'default') {
     let defValue = this.customValues[key || 'default'];
-    console.log(key, '=>', defValue);
     return quantity * defValue;
   }
 
@@ -31,3 +39,4 @@ class KonvaLayoutUnit {
 }
 
 export default KonvaLayoutUnit;
+

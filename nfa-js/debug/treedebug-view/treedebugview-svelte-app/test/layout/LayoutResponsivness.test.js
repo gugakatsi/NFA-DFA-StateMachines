@@ -475,12 +475,10 @@ describe('regexInput, Menu on DESKTOP resolution', () => {
   });
 
   test('regexInput builtChildren[0][0]: 176/4', () => {
-    console.log('BuiltChildren', regexInput.builtChildren);
     expect(regexInput.builtChildren[0][0].calculatedWidth).toBe(176/4);
   });
 
   test('regexInput x, y: 872, 1016', () => {
-    console.log('currRes', currentRes);
     const xy = { x: regexInput.x, y: regexInput.y };
     expect(xy).toStrictEqual({ x: 872, y: 1016 }) // FIXME
   });
@@ -519,7 +517,6 @@ describe('treeNodes on IPAD-MINI resolution', () => {
   });
 
   test('treeNode1 width: 125', () => {
-    console.log('Map', storage.mediaQueryMap);
     expect(treeNode1.calculatedWidth).toBe(125);
   });
 
@@ -575,8 +572,6 @@ describe('regexInput, Menu on IPAD-MINI resolution', () => {
     // Calc mediaQueries
     mediaQueryPoolExecutor.executePool(currentRes);
     layoutPositionPoolExecutor.executePool(currentRes);
-
-    console.log('POOl222', storage.layoutPositionMap);
 
     // FIXME => move this 1 parent
     // onCreate of nodes
@@ -634,8 +629,6 @@ describe('Recalculates correctly after default changing LU', () => {
     treeNode1.onCreate();
     menu.onCreate();
     regexInput.onCreate();
-
-    console.log('DEFAULT LU', lu.defaultValue);
   });
 
   test('TreeNode width: 150', () => {

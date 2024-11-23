@@ -19,7 +19,6 @@ class KonvaLayoutPositionPoolExecutor {
     for (let i = 0; i < pool.length; i++) {
       const pos = pool[i];
       const coords = pos.fn();
-      console.log('COORDS', coords, 'for', screenRes.key);
       cache[screenRes.key][pos.id] = coords;
     }
   }

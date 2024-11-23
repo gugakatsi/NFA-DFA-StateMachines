@@ -8,7 +8,19 @@ import KonvaLayoutBuilder from "../../src/lib/konva-layout-core/KonvaLayoutBuild
 import KonvaLayoutUnit from "../../src/lib/konva-layout-core/KonvaLayoutUnit.js";
 import { LAYOUT_PROP_TYPES } from "../../src/lib/konva-layout-core/KonvaLayoutVars.js";
 
+// DEBUG TOOLS
+import logcatWrapper from "../../src/lib/logger/LogcatWrapper.js";
+import logcat from "../../src/lib/logger/Logcat.js";
+
 const layoutUnit = new KonvaLayoutUnit(16);
+layoutUnit.setLogcat({
+  'all': (context) => {
+    if (Object.keys(context.customValues).length > 1) {
+      console.log('ALL THE STRANGERS CAME TODAY');
+    }
+  }
+})
+logcatWrapper(layoutUnit);
 
 describe('LayoutUnit: performs basic calculations correctly', () => {
   test('Default: 1ku = 16', () => {
@@ -36,6 +48,7 @@ describe('LayoutUnit: performs basic calculations correctly', () => {
   });
 
   test('Menus: 2.33 = 16', () => {
+    logcat.printCategoryLogs(['Context']);
     expect(layoutUnit.getValueFor(2.33, menusKey)).toBe(55.92);
   })
 ;})

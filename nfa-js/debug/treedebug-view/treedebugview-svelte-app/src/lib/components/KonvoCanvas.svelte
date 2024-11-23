@@ -16,6 +16,7 @@
             container: 'canvasContainer',
             width: originalWidth,
             height: originalHeight,
+            draggable: true,
         });
 
         layer = new Konva.Layer();

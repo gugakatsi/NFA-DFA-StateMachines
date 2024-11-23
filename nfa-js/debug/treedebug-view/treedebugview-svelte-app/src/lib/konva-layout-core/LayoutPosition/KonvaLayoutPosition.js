@@ -73,7 +73,6 @@ class KonvaLayoutPosition {
   fromNode(dirsAsFn) {
     this.fn = () => {
       const { dirs, node } = dirsAsFn();
-      console.log('NODE', node.width, 'DIRS', dirs);
       return this.konvaLayoutDirs.calculateDestination({ x: node.x, y: node.y }, dirs)
     };
     return this;

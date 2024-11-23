@@ -140,7 +140,6 @@ export default class KonvaLayoutBuilder {
 
             const width = parentLayout.calculatedWidth ?
                 Math.min(titleSize, parentLayout.calculatedWidth - node.calculatedPadding*2) : (titleSize + node.calculatedPadding*2);
-            console.log('TitleSize for', node.title, '=', titleSize, 'W', width, 'P = ', parentLayout.id);
             const height = parentLayout.calculatedHeight ?
                 Math.min(titleSize, parentLayout.calculatedHeight - node.calculatedPadding*2) :
                     (
