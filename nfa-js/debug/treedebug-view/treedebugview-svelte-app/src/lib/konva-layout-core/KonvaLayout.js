@@ -1,5 +1,6 @@
 import KonvaLifeCycle from "./KonvaLifecycle";
 
+// TODO: ada support for Line, Arrow, Text props
 export default class KonvaLayout extends KonvaLifeCycle {
 
     constructor(layout, layoutBuilder) {
@@ -11,6 +12,7 @@ export default class KonvaLayout extends KonvaLifeCycle {
 
     initRoot(layout) {
         const {
+            type,
             id,
             children,
             height,
@@ -20,6 +22,7 @@ export default class KonvaLayout extends KonvaLifeCycle {
         } = layout;
 
         this.id = id;
+        this.type = type;
         this.children = children || [];
         this.height = typeof height === 'function' ? height() : height;
         this.width = typeof width === 'function' ? width() : width;

@@ -31,3 +31,4 @@ const logcatWrapper = (obj) => {
 };
 
 export default logcatWrapper;
+

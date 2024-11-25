@@ -55,14 +55,24 @@ class Logcat {
   }
 
   saveLogsToFile(filename = "logs.txt") {
-    const blob = new Blob([this.allLogs.join("\n")], { type: "text/plain" });
-    this._downloadFile(blob, filename);
+    const data = this.allLogs.join("\n");
+    if (this._isBrowser()) {
+      const blob = new Blob([data], { type: "text/plain" });
+      this._downloadFile(blob, filename);
+    } else {
+      this._saveFileNode(data, filename);
+    }
   }
 
   saveCategoryLogsToFile() {
     for (const [filter, logs] of Object.entries(this.categoryLogs)) {
-      const blob = new Blob([logs.join("\n")], { type: "text/plain" });
-      this._downloadFile(blob, `${filter}_logs.txt`);
+      const data = logs.join("\n");
+      if (this._isBrowser()) {
+        const blob = new Blob([data], { type: "text/plain" });
+        this._downloadFile(blob, `${filter}_logs.txt`);
+      } else {
+        this._saveFileNode(data, `${filter}_logs.txt`);
+      }
     }
   }
 
@@ -73,6 +83,17 @@ class Logcat {
     link.download = filename;
     link.click();
     URL.revokeObjectURL(url);
+  }
+
+  _saveFileNode(data, filename) {
+    const fs = import('fs');
+    console.log('FS', JSON.stringify(fs));
+    fs.writeFileSync(filename, data, { encoding: 'utf8' });
+    console.log(`File saved to ${filename}`);
+  }
+
+  _isBrowser() {
+    return typeof window !== "undefined" && typeof window.document !== "undefined";
   }
 }
 

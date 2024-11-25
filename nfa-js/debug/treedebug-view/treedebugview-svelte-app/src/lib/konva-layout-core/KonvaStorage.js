@@ -1,7 +1,7 @@
 export default class KonvaStorage {
 
     constructor() {
-        this.idMap = {};
+        this.layoutIdMap = {};
         this.mediaQueryMap = {}; // Saved queryId - screenRes, acts like cache as well
         this.mediaQueryPool = [];
         this.layoutPositionMap = {};

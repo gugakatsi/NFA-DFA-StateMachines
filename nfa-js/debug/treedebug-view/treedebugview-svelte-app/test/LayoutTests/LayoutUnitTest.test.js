@@ -48,7 +48,6 @@ describe('LayoutUnit: performs basic calculations correctly', () => {
   });
 
   test('Menus: 2.33 = 16', () => {
-    logcat.printCategoryLogs(['Context']);
     expect(layoutUnit.getValueFor(2.33, menusKey)).toBe(55.92);
   })
 ;})

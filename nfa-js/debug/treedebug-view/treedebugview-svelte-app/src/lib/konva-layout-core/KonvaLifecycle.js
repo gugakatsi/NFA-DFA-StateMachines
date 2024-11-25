@@ -1,6 +1,10 @@
-export default class KonvaLifeCycle {
+import AttachLogCat from "../logger/AttachLogCat.js";
 
-    constructor() {}
+export default class KonvaLifeCycle extends AttachLogCat {
+
+    constructor() {
+        super();
+    }
 
     onCreate() {}
 

@@ -1,4 +1,5 @@
 import adapter from '@sveltejs/adapter-auto';
+import logcat from "./src/lib/logger/Logcat.js";
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
@@ -9,5 +10,11 @@ const config = {
 		adapter: adapter()
 	}
 };
+
+// FIXME: SAVE LOG FILES DEBUG_ONLY
+process.on('SIGINT', () => {
+	logcat.printLogs();
+	process.exit(); // Exit the process
+});
 
 export default config;
