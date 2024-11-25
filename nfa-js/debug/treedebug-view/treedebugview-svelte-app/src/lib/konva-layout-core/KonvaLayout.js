@@ -12,6 +12,7 @@ export default class KonvaLayout extends KonvaLifeCycle {
 
     initRoot(layout) {
         const {
+            attrs,
             type,
             id,
             children,
@@ -21,6 +22,7 @@ export default class KonvaLayout extends KonvaLifeCycle {
             y,
         } = layout;
 
+        this.attrs = attrs || {};
         this.id = id;
         this.type = type;
         this.children = children || [];
@@ -35,6 +37,7 @@ export default class KonvaLayout extends KonvaLifeCycle {
         this.builtChildren = [];
         this.filledHeight = 0;
         this.filledWidth = {};
+        this.measuredHeight = 0;
 
         // If fixed dimensions set calculated W,H
         this.calculatedWidth = typeof this.width === 'number' ? this.width : undefined;
@@ -103,17 +106,21 @@ export default class KonvaLayout extends KonvaLifeCycle {
                 maxWidth,
             } = this.layoutBuilder.getNodeLayout(i, child, {
                 id: this.id,
+                x: this.x,
+                y: this.y,
                 children: this.children,
                 width: this.width,
                 height: this.height,
                 calculatedWidth: this.calculatedWidth,
                 calculatedHeight: this.calculatedHeight,
                 filledWidth: this.filledWidth,
-                filledHeight: this.filledHeight
+                filledHeight: this.filledHeight,
+                measuredHeight: this.measuredHeight,
             });
 
             this.filledWidth[i] = (this.filledWidth[i] || 0) + sumWidth;
             this.filledHeight += sumHeight;
+            this.measuredHeight += maxHeight;
 
             this.builtChildren[i] = childrenLayout;
 

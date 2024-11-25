@@ -160,6 +160,7 @@ class KonvaRenderer extends AttachLogCat {
   transformRect(layoutObj) {
     let transformedObj = {
       'type': 'rect',
+      ...layoutObj.attrs,
     };
     transformedObj['draggable'] = layoutObj.draggable;
     transformedObj['x'] = layoutObj.x;
@@ -177,13 +178,14 @@ class KonvaRenderer extends AttachLogCat {
   transformText(layoutObj) {
     let transformedObj = {
       'type': 'text',
+      ...layoutObj.attrs,
     };
     transformedObj['draggable'] = layoutObj.draggable;
     transformedObj['x'] = layoutObj.x;
     transformedObj['y'] = layoutObj.y;
     transformedObj['text'] = layoutObj.title;
     transformedObj['width'] = layoutObj.calculatedWidth;
-    // transformedObj['padding'] = layoutObj.calculatedPadding; // FIXME padding, allign, fontFamily, fill
+    transformedObj['padding'] = layoutObj.calculatedPadding;
     transformedObj['fontSize'] = layoutObj.titleSize;
     return transformedObj;
   }
@@ -194,13 +196,9 @@ class KonvaRenderer extends AttachLogCat {
   transformLine(layoutObj) {
     let transformedObj = {
       'type': 'line',
+      ...layoutObj.attrs,
     };
     transformedObj['draggable'] = layoutObj.draggable;
-    transformedObj['points'] = layoutObj.points;
-    transformedObj['stroke'] = '#000';
-    transformedObj['strokeWidth'] = layoutObj.calculatedWidth;
-    transformedObj['lineCap'] = 'round';
-    transformedObj['lineJoin'] = 'round';
     // transformedObj['width'] = layoutObj.calculatedWidth;
     // transformedObj['height'] = layoutObj.calculatedHeight;
     // transformedObj['padding'] = layoutObj.calculatedPadding;
@@ -210,14 +208,11 @@ class KonvaRenderer extends AttachLogCat {
   transformArrow(layoutObj) {
     let transformedObj = {
       'type': 'arrow',
+      ...layoutObj.attrs,
     };
     transformedObj['draggable'] = layoutObj.draggable;
-    transformedObj['points'] = layoutObj.points;
     transformedObj['pointerLength'] = layoutObj.calculatedWidth;
     transformedObj['pointerWidth'] = layoutObj.calculatedHeight;
-    transformedObj['fill'] = '#000';
-    transformedObj['stroke'] = '#000';
-    transformedObj['strokeWidth'] = 4;
     return transformedObj;
   }
 

@@ -26,6 +26,7 @@ export default class KonvaLayoutBuilder {
         const {
             filledWidth, // 0 always if not exclusions
             filledHeight,
+            measuredHeight,
             width,
             height,
         } = parentLayout;
@@ -40,7 +41,11 @@ export default class KonvaLayoutBuilder {
         let sumWidth = 0;
         for (let i = 0; i < nodes.length; i++) {
             const node = this.sanitizeNode(nodes[i]);
-            const layout = {};
+            const layout = {
+                x: parentLayout.x + sumWidth,
+                y: parentLayout.y + measuredHeight
+            };
+            console.log('XY', layout, 'for px', parentLayout.x, 'FH', filledHeight, 'SumW', sumWidth, 'ID', parentLayout.id);
             const widthLayout = this.calculatedWidth({ index, localIndex: i }, node, parentLayout, sumWidth, sumHeight);
             const heightLayout = this.calculatedHeight({ index, localIndex: i }, node, parentLayout, sumWidth, sumHeight);
             layout['calculatedWidth'] = widthLayout['width'];
