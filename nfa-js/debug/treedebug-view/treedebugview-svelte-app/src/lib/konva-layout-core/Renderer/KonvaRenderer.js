@@ -58,6 +58,8 @@ class KonvaRenderer extends AttachLogCat {
 
       renderedPool.push(
         {
+          ...obj,
+          transformedForRenderer: transformedObj,
           nodeRef: wrappedWithGroup, // FIXME after testing phase 0
         }
       );

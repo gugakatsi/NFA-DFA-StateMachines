@@ -8,6 +8,11 @@ export default class KonvaStorage {
         this.layoutPositionPool = [];
     }
 
+    addToLayoutMap(layoutObj) {
+        if (!layoutObj.id) throw Error('Storage error adding to layoutMap: no id');
+        this.layoutIdMap[layoutObj.id] = layoutObj;
+    }
+
     addToLayoutPositionPool(position) {
         this.layoutPositionPool.push(position);
     }
@@ -16,7 +21,9 @@ export default class KonvaStorage {
         this.mediaQueryPool.push(mediaQuery);
     }
 
-    getFromIdMap() {}
+    getFromIdMap(id) {
+        return this.layoutIdMap[id];
+    }
 
     getFromMediaQueryMap() {}
 

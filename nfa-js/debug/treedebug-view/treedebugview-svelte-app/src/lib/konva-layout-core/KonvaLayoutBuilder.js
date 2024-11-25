@@ -45,7 +45,6 @@ export default class KonvaLayoutBuilder {
                 x: parentLayout.x + sumWidth,
                 y: parentLayout.y + measuredHeight
             };
-            console.log('XY', layout, 'for px', parentLayout.x, 'FH', filledHeight, 'SumW', sumWidth, 'ID', parentLayout.id);
             const widthLayout = this.calculatedWidth({ index, localIndex: i }, node, parentLayout, sumWidth, sumHeight);
             const heightLayout = this.calculatedHeight({ index, localIndex: i }, node, parentLayout, sumWidth, sumHeight);
             layout['calculatedWidth'] = widthLayout['width'];

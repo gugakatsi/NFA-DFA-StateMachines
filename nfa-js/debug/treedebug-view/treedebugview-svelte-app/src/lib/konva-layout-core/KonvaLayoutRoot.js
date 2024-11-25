@@ -24,6 +24,7 @@ export default class KonvaLayoutRoot extends KonvaLifeCycle {
             screenRes,
         } = meta;
 
+        this.screenRes = screenRes;
         this.isPaused = false;
         this.cycleMeta = {};
 
@@ -39,10 +40,20 @@ export default class KonvaLayoutRoot extends KonvaLifeCycle {
         this.layoutDirs = new KonvaLayoutDirs();
         this.layoutPosition = new KonvaLayoutPosition(screenRes.width, screenRes.height, this.layoutDirs, this.storage);
         this.layoutPositionPoolExecutor = new KonvaLayoutPositionPoolExecutor(this.storage, this.layoutPosition);
-        this.lu = new KonvaLayoutUnit(12);
+        this.lu = new KonvaLayoutUnit(16);
 
         // For rendering
+        this.rawLayout = [];
+        this.renderedLayout = [];
         this.renderingBatch = [];
+    }
+
+    setMeta(meta) {
+        const {
+            screenRes,
+        } = meta;
+
+        this.screenRes = screenRes;
     }
 
     // Zoom, Pan
@@ -55,7 +66,7 @@ export default class KonvaLayoutRoot extends KonvaLifeCycle {
     }
 
     setCanvasPosition(x, y) {
-        this.setCanvasPosition({x, y});
+        this.setCanvasPosition({ x, y });
     }
 
     getCanvasPosition() {
@@ -67,20 +78,65 @@ export default class KonvaLayoutRoot extends KonvaLifeCycle {
         return this.storage.getFromIdMap(id);
     }
 
+    addLayoutToStorage(layoutObj) {
+        this.storage.addToLayoutMap(layoutObj);
+    }
+
     addToLayout(layoutObj) {
-        this.renderingBatch.push(layoutObj);
+        this.rawLayout.push(layoutObj);
     }
 
     // Rendering
-    buildLayout() {}
+    buildLayout() {
+        this.rawLayout.forEach((rawLayout) => {
+            rawLayout.onCreate();
+        });
+    }
 
-    render() {}
+    render() {
+        if (this.renderingBatch.length < 1) return;
+        this.renderer.setPool(this.renderingBatch);
+        const renderedPool = this.renderer.renderPool();
+        renderedPool.forEach((renderedLayoutObj) => {
+           this.addLayoutToStorage(renderedLayoutObj);
+        });
+
+        // Merge
+        this.renderedLayout = [
+          ...this.renderedLayout,
+          ...renderedPool,
+        ];
+
+        // clear up
+        this.rawLayout = [];
+        this.renderingBatch = [];
+    }
 
     // initial, create objects, assets etc...
-    create() {}
+    onCreate() {
+        // Executes @mediaQuery, @positions...
+        this.mediaQueryPoolExecutor.executePool(this.screenRes);
+        this.layoutPositionPoolExecutor.executePool(this.screenRes);
+        // Calculate layout
+        this.buildLayout();
+        // Render
+        this.renderingBatch = this.rawLayout;
+        this.render();
+    }
 
     // called on: layout update (window resize etc) or manually triggered by xyz for example: zoomIn/Out...
-    update() {}
+    onUpdate() {
+        // Executes @mediaQuery, @positions...
+        this.mediaQueryPoolExecutor.executePool(this.screenRes);
+        this.layoutPositionPoolExecutor.executePool(this.screenRes);
+        // FIXME: possible bug?
+        this.buildLayout();
+        // Render
+        this.renderingBatch = this.rawLayout;
+        this.render();
+    }
+
+    onDestroy() {}
 
     // removing all objects , including stage
     destroy() {}
